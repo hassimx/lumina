@@ -1,0 +1,17 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# secrets and local config
+.env
+.env.*
+!.env.example
+
+# editors, os, tooling
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

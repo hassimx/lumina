@@ -67,7 +67,7 @@ def root():
 def health():
     return {
         "status": "ok",
-        "gemini_key_set": bool(core.GROQ_API_KEY),
+        "gemini_key_set": bool(core.API_KEY),
         "light_model": core.LIGHT_MODEL,
         "power_model": core.POWER_MODEL,
         "chunk_size": core.CHUNK_SIZE,

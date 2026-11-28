@@ -24,8 +24,8 @@ from collections import defaultdict
 
 # ─── КОНФИГ ───────────────────────────────────────────────────────────────────
 
-GROQ_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GROQ_URL     = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+API_KEY = os.environ.get("GEMINI_API_KEY", "")
+API_URL     = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 
 # Основные модели — теперь Gemini (через его OpenAI-совместимый эндпоинт,
 # поэтому call_llm/_call_one_model менять не пришлось).
@@ -55,16 +55,16 @@ class PipelineError(Exception):
 def _call_one_model(system: str, user: str, model: str, retries: int = 3) -> str:
     """Один вызов ОДНОЙ модели с ретраями на rate-limit и таймаут.
     Бросает PipelineError, если модель так и не ответила."""
-    if not GROQ_API_KEY:
+    if not API_KEY:
         raise PipelineError("GEMINI_API_KEY не задан в переменных окружения")
 
     for attempt in range(retries + 1):
         try:
             r = requests.post(
-                GROQ_URL,
+                API_URL,
                 headers={
                     "Content-Type": "application/json",
-                    "Authorization": f"Bearer {GROQ_API_KEY}",
+                    "Authorization": f"Bearer {API_KEY}",
                 },
                 json={
                     "model": model,
@@ -108,7 +108,7 @@ def call_llm(system: str, user: str, model: str = POWER_MODEL,
     POWER_MODEL → POWER_FALLBACKS, иначе → LIGHT_FALLBACKS.
     Это страховка для живого демо: одна икнувшая модель не роняет весь прогон.
     """
-    if not GROQ_API_KEY:
+    if not API_KEY:
         raise PipelineError("GEMINI_API_KEY не задан в переменных окружения")
 
     if fallbacks is None:

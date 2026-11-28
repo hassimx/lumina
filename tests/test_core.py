@@ -122,6 +122,6 @@ def test_retrieval_returns_top_k_sorted(monkeypatch):
 
 
 def test_call_without_key_raises_pipeline_error(monkeypatch):
-    monkeypatch.setattr(core, "GROQ_API_KEY", "")
+    monkeypatch.setattr(core, "API_KEY", "")
     with pytest.raises(core.PipelineError):
         core.call_llm("sys", "user")

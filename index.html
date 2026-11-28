@@ -8,7 +8,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 
 <style>
@@ -26,12 +26,12 @@
   --ok:#34D399; --warn:#FBBF24; --danger:#FB7185;
   --r:14px; --r-sm:10px;
   --shadow:0 18px 50px -20px rgba(0,0,0,.7);
-  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --mono:Inter,system-ui,sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{
-  font-family:Inter,system-ui,sans-serif; color:var(--ink);
+  font-family:Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums; color:var(--ink);
   background:
     radial-gradient(1200px 700px at 78% -8%, rgba(108,99,255,.16), transparent 60%),
     radial-gradient(900px 600px at 8% 108%, rgba(167,139,250,.10), transparent 55%),
@@ -50,7 +50,7 @@ header{
   display:flex; align-items:center; gap:18px; padding:14px 22px;
   border-bottom:1px solid var(--line); background:rgba(11,11,22,.55); backdrop-filter:blur(12px);
 }
-.wordmark{display:flex; align-items:baseline; gap:2px; font-family:Fraunces,serif; font-weight:600; font-size:24px; letter-spacing:-.01em; color:#fff}
+.wordmark{display:flex; align-items:baseline; gap:2px; font-family:Fraunces,Literata,serif; font-weight:600; font-size:24px; letter-spacing:-.01em; color:#fff}
 .wordmark .spark{width:9px;height:9px;border-radius:50%;background:var(--glow);box-shadow:0 0 16px 2px var(--glow);align-self:center;margin-right:9px}
 .wordmark em{font-style:normal;color:var(--accent-2)}
 .tagline{font-size:12.5px;color:var(--muted);max-width:280px;line-height:1.35;border-left:1px solid var(--line);padding-left:16px}
@@ -73,7 +73,6 @@ header{
 .seg button.on{background:rgba(108,99,255,.20);color:#fff}
 .
 
-айлин6проект, [08.07.2026 00:11]
 chip-btn{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 12px}
 .chip-btn:hover{border-color:var(--line-2);color:var(--ink)}
 .chip-btn input{accent-color:var(--accent)}
@@ -85,7 +84,7 @@ chip-btn{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute
 
 /* пустое состояние сцены */
 .stage-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:var(--faint)}
-.stage-empty .big{font-family:Fraunces,serif;font-size:22px;color:var(--muted);margin-bottom:6px}
+.stage-empty .big{font-family:Fraunces,Literata,serif;font-size:22px;color:var(--muted);margin-bottom:6px}
 .stage-empty .sm{font-size:13px;max-width:320px;line-height:1.5}
 
 /* инспектор узла */
@@ -128,7 +127,6 @@ chip-btn{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute
 .schema{display:flex;flex-direction:column;gap:9px}
 .schema .
 
-айлин6проект, [08.07.2026 00:11]
 row{border-left:2px solid var(--line-2);padding:2px 0 2px 12px}
 .schema .row .t{font-size:13.5px;font-weight:600}
 .schema .row .badge{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;color:var(--faint);margin-left:7px}
@@ -138,7 +136,7 @@ row{border-left:2px solid var(--line-2);padding:2px 0 2px 12px}
 /* ---- композер (ввод) ---- */
 .composer-wrap{position:absolute; inset:0; z-index:30; display:grid; place-items:center; padding:24px; background:rgba(7,7,14,.72); backdrop-filter:blur(6px)}
 .composer{width:min(680px,100%); background:var(--surface); border:1px solid var(--line-2); border-radius:20px; padding:22px; box-shadow:var(--shadow)}
-.composer .ttl{font-family:Fraunces,serif;font-size:20px;margin-bottom:4px}
+.composer .ttl{font-family:Fraunces,Literata,serif;font-size:20px;margin-bottom:4px}
 .composer .sub{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.5}
 .field{margin-bottom:14px}
 .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
@@ -164,7 +162,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--accent)}
   background:radial-gradient(circle at 50% 40%,var(--glow),var(--accent) 55%,transparent 72%);
   box-shadow:0 0 40px 6px rgba(124,111,255,.5); animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(.9);opacity:.85}50%{transform:scale(1.06);opacity:1}}
-.loader .ttl{font-family:Fraunces,serif;font-size:20px;margin-bottom:18px}
+.loader .ttl{font-family:Fraunces,Literata,serif;font-size:20px;margin-bottom:18px}
 .steps{display:flex;flex-direction:column;gap:9px;text-align:left;max-width:340px;margin:0 auto}
 .step{display:flex;align-items:center;gap:11px;font-size:13.5px;color:var(--faint);transition:color .3s}
 .step .mk{width:18px;height:18px;border-radius:50%;border:2px solid var(--line-2);flex:none;display:grid;place-items:center;font-size:11px;transition:.3s}
@@ -185,7 +183,6 @@ textarea:focus,input:focus{outline:none;border-color:var(--accent)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(160%);background:var(--surface-2);border:1px solid var(--line-2);padding:11px 16px;border-radius:12px;font-size:13px;z-index:60;transition:transform .3s;max-width:88vw}
 .toast.
 
-айлин6проект, [08.07.2026 00:11]
 show{transform:translateX(-50%) translateY(0)}
 </style>
 </head>
@@ -268,20 +265,18 @@ show{transform:translateX(-50%) translateY(0)}
 <script>
 /* ============================================================================
  *  КОНФИГ
- *  Бэкенд Lumina — FastAPI (uvicorn main:app), возвращает результат run_pipeline.
- *  Точный маршрут в репозитории не виден (main.py лежит только как .pyc), поэтому
- *  задаётся здесь. По умолчанию — сервис на Render из render.yaml (name: lum-api).
- *  Если маршрут другой — поменяй API_URL или нажми «изменить» в композере.
+ *  Бэкенд Lumina — FastAPI (main.py), маршрут POST /api/analyze.
+ *  Локально сервис открывается на :8000, в проде это сервис lum-api на Render.
  *  Ожидается: POST JSON {text, query} → JSON результата run_pipeline.
  * ========================================================================== */
-let API_URL = "https://lum-api.onrender.com/analyze";
+const LOCAL_HOSTS = ['localhost','127.0.0.1',''];
+let API_URL = (LOCAL_HOSTS.includes(location.hostname) ? 'http://localhost:8000' : 'https://lum-api.onrender.com') + '/api/analyze';
 </script>
 
 <!-- ── движок графа ─────────────────────────────────────────────────────── -->
 <script>
 const LuminaGraph = (function(){
 
-айлин6проект, [08.07.2026 00:11]
 const TYPE = { concept:'--concept', method:'--method', person:'--person', term:'--term' };
   const DIM_BG='rgba(28,28,58,.9)', DIM_TXT='#9C9BBA';
   function v(name,f){ try{ const x=getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return x||f; }catch{ return f; } }
@@ -351,7 +346,6 @@ const TYPE = { concept:'--concept', method:'--method', person:'--person', term:'
   function mount(container, opts){
     opts=opts||{}; let net=null,nDS,eDS,mode='tree',showLbl=false,pathOnly=false,full=null;
 
-айлин6проект, [08.07.2026 00:11]
 function applyLbl(){ if(!eDS)return; eDS.update(eDS.get().map(e=>({id:e.id,label:showLbl?clip(e._label,22):undefined}))); }
     function build(){
       if(typeof vis==='undefined'){
@@ -422,7 +416,6 @@ function renderResult(res){
   el.toolbar.classList.remove('hidden');
   el.legend.
 
-айлин6проект, [08.07.2026 00:11]
 classList.remove('hidden');
   el.reopenBtn.classList.remove('hidden');
 
@@ -508,7 +501,6 @@ function showLoader(){
   box.classList.remove('hidden');
   box.
 
-айлин6проект, [08.07.2026 00:11]
 innerHTML=`<div class="orb"></div><div class="ttl">Разбираю текст…</div>
     <div class="steps">${STEPS.map((s,i)=>`<div class="step" data-i="${i}"><span class="mk">${s[1]}</span>${s[0]}</div>`).join('')}</div>
     <div class="note">Бэкенд делает несколько вызовов Gemini — это занимает 20–60 секунд.</div>`;
@@ -585,7 +577,6 @@ el.edgeLbl.addEventListener('change',e=>graph.toggleLabels(e.target.checked));
 el.fitBtn.addEventListener('click',()=>graph.fit());
 el.onlyPath.addEventListener('click',()=>{ const on=graph.togglePathOnly(); el.onlyPath.style.
 
-айлин6проект, [08.07.2026 00:11]
 color=on?'#fff':''; el.onlyPath.style.borderColor=on?'var(--line-2)':''; });
 }
 // запускаем инициализацию только когда разметка готова
@@ -634,7 +625,6 @@ const DEMO={
       {id:"pauling",name:"Лайнус Полинг",type:"person",description:"Ввёл шкалу электроотрицательности.",mentions:3,in_answer:true},
       {id:"mendel",name:"Д. И. Менделеев",type:"person",description:"Автор периодической системы.",mentions:3,in_answer:false},
 
-айлин6проект, [08.07.2026 00:11]
 {id:"nacl",name:"NaCl",type:"term",description:"Хлорид натрия — классический ионный кристалл.",mentions:5,in_answer:true},
       {id:"octet",name:"Правило октета",type:"term",description:"Стремление к 8 электронам на внешнем слое.",mentions:3,in_answer:false}
     ],

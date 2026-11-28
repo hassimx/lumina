@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lumina — рабочее пространство</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -34,7 +34,7 @@
 
   html { scroll-behavior: smooth; }
   body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums;
     background: var(--bg);
     color: var(--text);
     height: 100vh;
@@ -61,7 +61,7 @@
     z-index: 30;
   }
   .brand {
-    font-family: 'Sora', sans-serif; font-weight: 800; font-size: 20px;
+    font-family: 'Fraunces', 'Literata', serif; font-weight: 800; font-size: 20px;
     letter-spacing: -0.02em; color: var(--white);
     display: flex; align-items: center; gap: 10px;
   }
@@ -72,7 +72,7 @@
   }
   .topbar .stats {
     margin-left: auto; display: flex; gap: 18px;
-    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted);
+    font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted);
   }
   .topbar .stats b { color: var(--glow); font-weight: 500; }
 
@@ -103,7 +103,7 @@
     text-align: center; padding: 40px; gap: 14px;
   }
   .stage-empty h2 {
-    font-family: 'Sora', sans-serif; font-weight: 700; font-size: 26px;
+    font-family: 'Fraunces', 'Literata', serif; font-weight: 700; font-size: 26px;
     color: var(--white); letter-spacing: -0.02em;
   }
   .stage-empty p { color: var(--muted); max-width: 380px; line-height: 1.6; font-size: 14px; }
@@ -128,10 +128,10 @@
     display: flex; align-items: center; gap: 10px;
   }
   .chat-head h3 {
-    font-family: 'Sora', sans-serif; font-weight: 600; font-size: 15px; color: var(--white);
+    font-family: 'Fraunces', 'Literata', serif; font-weight: 600; font-size: 15px; color: var(--white);
   }
   .chat-head .intent {
-    margin-left: auto; font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    margin-left: auto; font-size: 11px; font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums;
     color: var(--glow); padding: 3px 8px; border: 1px solid var(--border);
     border-radius: 999px; opacity: 0; transition: opacity .3s;
   }
@@ -152,7 +152,7 @@
     padding: 14px 16px; border-radius: 4px 14px 14px 14px;
   }
   .msg.bot .answer h4 {
-    font-family: 'Sora', sans-serif; font-size: 14px; color: var(--white);
+    font-family: 'Fraunces', 'Literata', serif; font-size: 14px; color: var(--white);
     margin-bottom: 6px; font-weight: 600;
   }
   .msg.bot .answer .summary { color: var(--muted); font-size: 13px; margin: 8px 0; }
@@ -212,7 +212,7 @@
     border: 1px solid var(--border-lit); border-radius: 20px; padding: 28px;
     box-shadow: 0 24px 80px rgba(0,0,0,0.6);
   }
-  .modal h2 { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 22px; color: var(--white); margin-bottom: 6px; }
+  .modal h2 { font-family: 'Fraunces', 'Literata', serif; font-weight: 700; font-size: 22px; color: var(--white); margin-bottom: 6px; }
   .modal .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
   .tab {
@@ -234,7 +234,7 @@
   }
   .drop:hover, .drop.dragover { background: rgba(108,99,255,0.06); border-color: var(--accent); color: var(--text); }
   .drop .big { font-size: 32px; }
-  .drop .fname { color: var(--glow); font-size: 13px; font-family: 'JetBrains Mono', monospace; }
+  .drop .fname { color: var(--glow); font-size: 13px; font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
   .hidden { display: none !important; }
   .modal .actions { display: flex; gap: 10px; margin-top: 20px; }
   .modal .hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
@@ -270,7 +270,7 @@
     border: 1px solid var(--border-lit); color: var(--glow);
   }
   .gate-card h1 {
-    font-family: 'Sora', sans-serif; font-weight: 800; font-size: 26px;
+    font-family: 'Fraunces', 'Literata', serif; font-weight: 800; font-size: 26px;
     letter-spacing: -0.02em; color: var(--white); margin-bottom: 8px;
   }
   .gate-card p { color: var(--muted); font-size: 14px; line-height: 1.6; margin-bottom: 26px; }
@@ -419,7 +419,8 @@
 <script>
   // ── КОНФИГ ──
   // Укажи URL задеплоенного бэкенда (Render). Для локального теста: http://localhost:8000
-  const API_BASE = window.LUM_API_BASE || 'http://localhost:8000';
+  const API_BASE = window.LUM_API_BASE ||
+    (['localhost','127.0.0.1',''].includes(location.hostname) ? 'http://localhost:8000' : 'https://lum-api.onrender.com');
 
   const TYPE_COLORS = {
     concept: getVar('--t-concept'), method: getVar('--t-method'),
