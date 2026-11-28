@@ -18,6 +18,7 @@ import json
 import time
 import math
 import os
+import zlib
 import requests
 from collections import defaultdict
 
@@ -136,8 +137,11 @@ def call_llm(system: str, user: str, model: str = POWER_MODEL,
 def text_to_vector(text: str, dim: int = 64) -> list[float]:
     vector = [0.0] * dim
     for word in text.lower().split():
+        # crc32 instead of hash(): the built-in hash is salted per process,
+        # so vectors would differ between restarts and workers
+        word_hash = zlib.crc32(word.encode("utf-8"))
         for i, char in enumerate(word):
-            idx = (ord(char) * 31 + i * 17 + hash(word)) % dim
+            idx = (ord(char) * 31 + i * 17 + word_hash) % dim
             vector[idx] += 1.0 / (len(word) + 1)
     magnitude = math.sqrt(sum(v * v for v in vector)) or 1.0
     return [v / magnitude for v in vector]
