@@ -466,6 +466,11 @@
     r.readAsText(file);
   }
 
+  // Error replies from a proxy can be plain text, so parse defensively.
+  async function readJson(res){
+    try { return await res.json(); } catch (e) { return {}; }
+  }
+
   // PDF парсим на бэкенде: шлём файл в /api/extract, получаем чистый текст.
   async function uploadPdf(file){
     const fname = $('fname');
@@ -474,10 +479,10 @@
       const fd = new FormData();
       fd.append('file', file);
       const res = await fetch(API_BASE + '/api/extract', { method: 'POST', body: fd });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) {
         fname.textContent = 'поддерживается .txt, .md, .pdf';
-        toast(data.detail || 'Не удалось разобрать PDF.');
+        toast(data.detail || (res.status === 429 ? 'Слишком много запросов, подождите немного.' : 'Не удалось разобрать PDF.'));
         return;
       }
       currentText = data.text;
@@ -533,10 +538,10 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: currentText, query })
       });
-      const data = await res.json();
+      const data = await readJson(res);
       thinkingEl.remove();
 
-      if (!res.ok) { addErrorMsg(data.detail || 'Не удалось обработать запрос.'); setAsk(true); return; }
+      if (!res.ok) { addErrorMsg(data.detail || (res.status === 429 ? 'Слишком много запросов, подождите немного.' : 'Не удалось обработать запрос.')); setAsk(true); return; }
 
       renderGraph(data.graph);
       renderStats(data.stats);

@@ -40,6 +40,7 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `app.html` | Workspace: upload a book, ask a question, explore the graph |
 | `passkey_test.py` | Manual quality check: hides a fact in a long text and checks it is found |
 | `tests/` | Unit tests for the pipeline logic (no network needed) |
+| `guards.py` | Input limits, PDF check and the rate limiter, no framework imports |
 | `render.yaml` | Deploy config for Render |
 | `.env.example` | All environment variables with defaults |
 
@@ -88,6 +89,10 @@ Response of `/api/analyze`:
 }
 ```
 
+Errors come back as `{ "detail": "..." }` with a readable message: `400` for bad input
+(empty text, file that is not a PDF, too large), `429` with a `Retry-After` header when a
+client sends too many requests, `500` for anything unexpected.
+
 Vectors are never sent to the browser, they are heavy and the frontend does not need them.
 
 ## Configuration
@@ -106,6 +111,10 @@ in `GEMINI_API_KEY` and is never committed.
 | `CHUNK_DELAY` | 0.5 | Pause in seconds between model calls |
 | `TYPE_BOOST` | 0.25 | Bonus for nodes of the type the question asks for, 0 turns it off |
 | `MAX_PDF_BYTES` | 15 MB | Upload limit |
+| `MAX_TEXT_CHARS` | 600000 | Longest text accepted by `/api/analyze` |
+| `MAX_QUERY_CHARS` | 500 | Longest question |
+| `ANALYZE_LIMIT` / `EXTRACT_LIMIT` | 6 / 12 | Requests per client per window |
+| `RATE_WINDOW_SEC` | 600 | Length of the rate limit window |
 
 ## Deploy
 
@@ -115,6 +124,8 @@ inactivity and the first request takes 30-50 seconds, so warm it up before a dem
 
 ## Limitations
 
+- The rate limiter lives in memory, so it resets on restart and each instance counts
+  separately. Fine for one small service, not for a cluster.
 - A document goes through several sequential model calls, so an answer takes roughly
   10-40 seconds.
 - Scanned PDFs without a text layer are rejected, there is no OCR yet.
