@@ -1,0 +1,115 @@
+"""
+Request guards for the Lumina API: input limits, PDF sniffing and a small
+in-memory rate limiter. Pure Python, no web framework imports, so it is easy to
+test without starting the server.
+"""
+
+import os
+import re
+import threading
+import time
+from collections import defaultdict, deque
+
+# ─── LIMITS (all overridable through environment variables) ───────────────────
+
+MAX_TEXT_CHARS = int(os.environ.get("MAX_TEXT_CHARS", str(600_000)))
+MAX_QUERY_CHARS = int(os.environ.get("MAX_QUERY_CHARS", "500"))
+
+# requests per window, per client IP
+ANALYZE_LIMIT = int(os.environ.get("ANALYZE_LIMIT", "6"))
+EXTRACT_LIMIT = int(os.environ.get("EXTRACT_LIMIT", "12"))
+RATE_WINDOW_SEC = int(os.environ.get("RATE_WINDOW_SEC", "600"))
+
+_CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_BLANK_RUNS = re.compile(r"\n{3,}")
+
+
+class InputError(ValueError):
+    """The client sent something we refuse to process (maps to HTTP 400)."""
+
+
+# ─── TEXT ─────────────────────────────────────────────────────────────────────
+
+def clean_text(text: str) -> str:
+    """Drop control characters (PDF extraction likes to leave NUL bytes),
+    normalise line endings and squeeze long runs of blank lines."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = _CONTROL_CHARS.sub("", text)
+    return _BLANK_RUNS.sub("\n\n", text).strip()
+
+
+def validate_analyze_input(text: str, query: str) -> tuple[str, str]:
+    """Return cleaned (text, query) or raise InputError with a readable reason."""
+    text = clean_text(text or "")
+    query = clean_text(query or "")
+    if not text:
+        raise InputError("Текст пустой.")
+    if not query:
+        raise InputError("Задайте вопрос к тексту.")
+    if len(query) > MAX_QUERY_CHARS:
+        raise InputError(f"Вопрос слишком длинный (макс. {MAX_QUERY_CHARS} символов).")
+    if len(text) > MAX_TEXT_CHARS:
+        raise InputError(
+            f"Текст слишком большой ({len(text):,} символов, макс. {MAX_TEXT_CHARS:,}). "
+            "Загрузите одну главу вместо всей книги."
+        )
+    if len(text.split()) < 5:
+        raise InputError("В тексте слишком мало слов для анализа.")
+    return text, query
+
+
+# ─── PDF ──────────────────────────────────────────────────────────────────────
+
+def looks_like_pdf(raw: bytes) -> bool:
+    """A real PDF has the %PDF- marker near the start. The file name and the
+    content type come from the client, so they alone prove nothing."""
+    return b"%PDF-" in raw[:1024]
+
+
+# ─── CLIENT IDENTITY ──────────────────────────────────────────────────────────
+
+def client_key(forwarded_for: str | None, peer: str | None) -> str:
+    """Pick the address to rate limit by. Behind a proxy (Render) the first
+    X-Forwarded-For entry is the real client; otherwise use the socket peer."""
+    if forwarded_for:
+        first = forwarded_for.split(",")[0].strip()
+        if first:
+            return first[:64]
+    return (peer or "unknown")[:64]
+
+
+# ─── RATE LIMITER ─────────────────────────────────────────────────────────────
+
+class RateLimiter:
+    """Sliding window limiter kept in memory. Good enough for a single
+    instance; with several instances each one counts on its own."""
+
+    def __init__(self, limit: int, window_sec: int, clock=time.monotonic):
+        self.limit = limit
+        self.window = window_sec
+        self._clock = clock
+        self._hits: dict[str, deque] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def check(self, key: str) -> float:
+        """Register a hit. Returns 0 when allowed, otherwise the number of
+        seconds until the oldest hit leaves the window."""
+        now = self._clock()
+        with self._lock:
+            hits = self._hits[key]
+            while hits and now - hits[0] >= self.window:
+                hits.popleft()
+            if len(hits) >= self.limit:
+                return max(1.0, self.window - (now - hits[0]))
+            hits.append(now)
+            if len(self._hits) > 5000:
+                self._sweep(now)
+            return 0.0
+
+    def _sweep(self, now: float) -> None:
+        for k in [k for k, h in self._hits.items() if not h or now - h[-1] >= self.window]:
+            del self._hits[k]
+
+
+analyze_limiter = RateLimiter(ANALYZE_LIMIT, RATE_WINDOW_SEC)
+extract_limiter = RateLimiter(EXTRACT_LIMIT, RATE_WINDOW_SEC)
