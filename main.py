@@ -13,11 +13,12 @@ Lum / Lumina — FastAPI-обёртка над GraphRAG пайплайном.
 
 import io
 import os
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 import core
+import guards
 
 app = FastAPI(
     title="Lum / Lumina API",
@@ -56,6 +57,22 @@ class AnalyzeRequest(BaseModel):
 MAX_PDF_BYTES = int(os.environ.get("MAX_PDF_BYTES", str(15 * 1024 * 1024)))  # 15 МБ
 
 
+def _rate_limit(limiter: guards.RateLimiter, request: Request) -> None:
+    """Raise 429 with Retry-After when this client used up its quota."""
+    key = guards.client_key(
+        request.headers.get("x-forwarded-for"),
+        request.client.host if request.client else None,
+    )
+    wait = limiter.check(key)
+    if wait:
+        minutes = max(1, round(wait / 60))
+        raise HTTPException(
+            status_code=429,
+            detail=f"Слишком много запросов. Попробуйте через {minutes} мин.",
+            headers={"Retry-After": str(int(wait))},
+        )
+
+
 # ─── ЭНДПОИНТЫ ────────────────────────────────────────────────────────────────
 
 @app.get("/")
@@ -72,17 +89,31 @@ def health():
         "power_model": core.POWER_MODEL,
         "chunk_size": core.CHUNK_SIZE,
         "top_k": core.TOP_K,
+        "limits": {
+            "max_pdf_bytes": MAX_PDF_BYTES,
+            "max_text_chars": guards.MAX_TEXT_CHARS,
+            "max_query_chars": guards.MAX_QUERY_CHARS,
+            "analyze_per_window": guards.ANALYZE_LIMIT,
+            "extract_per_window": guards.EXTRACT_LIMIT,
+            "window_sec": guards.RATE_WINDOW_SEC,
+        },
     }
 
 
 @app.post("/api/analyze")
-def analyze(req: AnalyzeRequest):
+def analyze(req: AnalyzeRequest, request: Request):
     """
     Прогоняет текст + вопрос через GraphRAG и возвращает:
       answer, schema, graph (с флагами in_answer), explanation, stats.
     """
     try:
-        return core.run_pipeline(text=req.text, query=req.query)
+        text, query = guards.validate_analyze_input(req.text, req.query)
+    except guards.InputError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _rate_limit(guards.analyze_limiter, request)
+
+    try:
+        return core.run_pipeline(text=text, query=query)
     except core.PipelineError as e:
         # Ожидаемые ошибки пайплайна (пустой ввод, нет ключа, Gemini упал) → 400
         raise HTTPException(status_code=400, detail=str(e))
@@ -92,7 +123,7 @@ def analyze(req: AnalyzeRequest):
 
 
 @app.post("/api/extract")
-async def extract_pdf(file: UploadFile = File(...)):
+async def extract_pdf(request: Request, file: UploadFile = File(...)):
     """
     Принимает PDF, возвращает извлечённый текст: {text, chars, pages}.
     Парсинг на бэке надёжнее браузерного; фронт затем шлёт text в /api/analyze.
@@ -102,12 +133,19 @@ async def extract_pdf(file: UploadFile = File(...)):
     if not is_pdf:
         raise HTTPException(status_code=400, detail="Ожидается PDF-файл (.pdf).")
 
-    raw = await file.read()
+    _rate_limit(guards.extract_limiter, request)
+
+    # read one byte more than the limit, so an oversized file is detected
+    # without loading the whole upload into memory
+    raw = await file.read(MAX_PDF_BYTES + 1)
     if not raw:
         raise HTTPException(status_code=400, detail="Пустой файл.")
     if len(raw) > MAX_PDF_BYTES:
         mb = MAX_PDF_BYTES // (1024 * 1024)
         raise HTTPException(status_code=400, detail=f"Файл слишком большой (макс. {mb} МБ).")
+
+    if not guards.looks_like_pdf(raw):
+        raise HTTPException(status_code=400, detail="Файл не похож на PDF (повреждён или переименован).")
 
     try:
         from pypdf import PdfReader
@@ -124,7 +162,7 @@ async def extract_pdf(file: UploadFile = File(...)):
             chunk = page.extract_text() or ""
             if chunk.strip():
                 parts.append(chunk)
-        text = "\n\n".join(parts).strip()
+        text = guards.clean_text("\n\n".join(parts))
     except HTTPException:
         raise
     except Exception as e:
