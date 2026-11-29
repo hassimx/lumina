@@ -306,6 +306,14 @@
   }
   .user-chip .logout:hover { color: var(--warn); }
 
+
+  /* sample + export */
+  .btn.link { background: none; border: none; color: var(--glow); font-size: 13px; padding: 6px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .btn.link:hover { color: var(--white); }
+  .stage-tools { position: absolute; right: 16px; top: 16px; z-index: 10; display: flex; gap: 8px; }
+  .stage-tools .btn { padding: 7px 12px; font-size: 12px; }
+  .demo-note { font-size: 12px; color: var(--muted); }
+
   @media (max-width: 860px) {
     .app { grid-template-columns: 1fr; grid-template-rows: 64px 1fr 45vh;
            grid-template-areas: "top" "stage" "chat"; }
@@ -351,11 +359,16 @@
     <!-- STAGE -->
     <main class="stage">
       <div id="graph"></div>
+      <div class="stage-tools hidden" id="stageTools">
+        <button class="btn ghost" id="fitBtn" title="Показать весь граф">Весь граф</button>
+        <button class="btn ghost" id="pngBtn" title="Сохранить граф как картинку">Скачать PNG</button>
+      </div>
       <div class="stage-empty" id="stageEmpty">
         <div class="glyph">◈</div>
         <h2>Граф знаний появится здесь</h2>
         <p>Загрузите текст или файл — Lumina разберёт его на понятия и связи, а затем ответит на ваши вопросы, показывая, через какие узлы графа пришёл ответ.</p>
-        <button class="btn primary" id="emptyCTA" style="max-width:220px;margin-top:6px;">Загрузить источник</button>
+        <button class="btn primary" id="emptyCTA" style="flex:0 0 auto;min-width:220px;margin-top:6px;">Загрузить источник</button>
+        <button class="btn link" id="sampleBtn">или посмотреть готовый пример</button>
       </div>
       <div class="legend hidden" id="legend">
         <div class="item"><span class="sw" style="background:var(--t-concept)"></span>концепция</div>
@@ -410,6 +423,7 @@
       <div class="hint">Совет: чем содержательнее текст, тем богаче граф. Оптимально — 300–3000 слов.</div>
       <div class="actions">
         <button class="btn primary" id="analyzeBtn">Построить граф</button>
+        <button class="btn ghost" id="sampleBtn2" style="flex:0 0 auto;">Пример</button>
       </div>
     </div>
   </div>
@@ -521,7 +535,7 @@
   function ask(){
     const q = $('q').value.trim();
     if (!q) return;
-    if (!currentText) { toast('Сначала загрузите источник.'); return; }
+    if (!currentText) { toast('В примере вопросы отключены. Загрузите свой текст, и можно спрашивать.'); return; }
     $('q').value = '';
     runAnalyze(q, false);
   }
@@ -559,6 +573,7 @@
   // ── ГРАФ ──
   function renderGraph(graph){
     $('legend').classList.remove('hidden');
+    $('stageTools').classList.remove('hidden');
     const nodes = graph.nodes.map(n => ({
       id: n.id,
       label: n.name,
@@ -601,6 +616,100 @@
       network.setData({ nodes: nodesDS, edges: edgesDS });
     }
   }
+
+
+  // ── ГОТОВЫЙ ПРИМЕР (без обращения к серверу) ──
+  const SAMPLE = {
+    stats: { nodes: 12, edges: 14, words: 96 },
+    graph: {
+      nodes: [
+        { id:'n1',  name:'Фотосинтез',      type:'concept', mentions:6, in_answer:true,  description:'Процесс, при котором растения превращают свет, воду и углекислый газ в органические вещества.' },
+        { id:'n2',  name:'Хлорофилл',       type:'term',    mentions:3, in_answer:true,  description:'Зелёный пигмент, который поглощает свет в хлоропластах.' },
+        { id:'n3',  name:'Хлоропласт',      type:'term',    mentions:3, in_answer:false, description:'Органелла клетки, где идёт фотосинтез.' },
+        { id:'n4',  name:'Световая фаза',   type:'method',  mentions:3, in_answer:true,  description:'Этап на мембранах тилакоидов: энергия света запасается в АТФ и НАДФН.' },
+        { id:'n5',  name:'Цикл Кальвина',   type:'method',  mentions:3, in_answer:true,  description:'Тёмная фаза: из углекислого газа строится глюкоза.' },
+        { id:'n6',  name:'Мелвин Кальвин',  type:'person',  mentions:1, in_answer:false, description:'Американский биохимик, описавший этот цикл реакций.' },
+        { id:'n7',  name:'Свет',            type:'concept', mentions:2, in_answer:false, description:'Источник энергии для всего процесса.' },
+        { id:'n8',  name:'Вода',            type:'concept', mentions:2, in_answer:false, description:'Расщепляется на свету, при этом выделяется кислород.' },
+        { id:'n9',  name:'Углекислый газ',  type:'concept', mentions:2, in_answer:true,  description:'Источник углерода для построения органических веществ.' },
+        { id:'n10', name:'Кислород',        type:'concept', mentions:2, in_answer:false, description:'Побочный продукт световой фазы.' },
+        { id:'n11', name:'Глюкоза',         type:'concept', mentions:3, in_answer:true,  description:'Сахар, главный продукт фотосинтеза.' },
+        { id:'n12', name:'АТФ',             type:'term',    mentions:2, in_answer:true,  description:'Молекула, которая переносит энергию из световой фазы в цикл Кальвина.' },
+      ],
+      edges: [
+        { from:'n1',  to:'n2',  label:'использует',  in_answer:true  },
+        { from:'n2',  to:'n3',  label:'находится в', in_answer:false },
+        { from:'n1',  to:'n4',  label:'начинается с', in_answer:true  },
+        { from:'n1',  to:'n5',  label:'заканчивается', in_answer:true  },
+        { from:'n6',  to:'n5',  label:'описал',      in_answer:false },
+        { from:'n7',  to:'n4',  label:'питает',      in_answer:false },
+        { from:'n8',  to:'n4',  label:'расщепляется', in_answer:false },
+        { from:'n4',  to:'n10', label:'выделяет',    in_answer:false },
+        { from:'n4',  to:'n12', label:'создаёт',     in_answer:true  },
+        { from:'n12', to:'n5',  label:'даёт энергию', in_answer:true  },
+        { from:'n9',  to:'n5',  label:'потребляется', in_answer:true  },
+        { from:'n5',  to:'n11', label:'создаёт',     in_answer:true  },
+        { from:'n3',  to:'n4',  label:'место для',   in_answer:false },
+        { from:'n1',  to:'n11', label:'даёт',        in_answer:true  },
+      ]
+    },
+    answer: {
+      answer: 'Фотосинтез превращает свет, воду и углекислый газ в глюкозу.',
+      summary: 'Сначала хлорофилл ловит свет, и в световой фазе запасается энергия в АТФ. Затем в цикле Кальвина эта энергия идёт на сборку глюкозы из углекислого газа.',
+      key_points: [
+        'Световая фаза: свет и вода дают АТФ и кислород.',
+        'Цикл Кальвина: АТФ и углекислый газ дают глюкозу.',
+        'Всё происходит в хлоропластах.'
+      ]
+    },
+    explanation: {
+      query_intent: 'how',
+      path_nodes: [
+        { id:'n1', name:'Фотосинтез', type_matched:true },
+        { id:'n4', name:'Световая фаза', type_matched:true },
+        { id:'n12', name:'АТФ', type_matched:false },
+        { id:'n5', name:'Цикл Кальвина', type_matched:true },
+        { id:'n11', name:'Глюкоза', type_matched:false },
+      ]
+    }
+  };
+
+  $('sampleBtn2').onclick = () => $('sampleBtn').click();
+  $('sampleBtn').onclick = () => {
+    closeModal();
+    $('stageEmpty').classList.add('hidden');
+    currentText = '';
+    addUserMsg('Как растение превращает свет в еду? (пример)');
+    renderGraph(SAMPLE.graph);
+    renderStats(SAMPLE.stats);
+    addBotMsg(SAMPLE);
+    toast('Это готовый пример. Загрузите свой текст, и граф построится по нему.');
+  };
+
+  // ── ЭКСПОРТ И ВИД ──
+  $('fitBtn').onclick = () => { if (network) network.fit({ animation: { duration: 400, easingFunction: 'easeInOutQuad' } }); };
+  $('pngBtn').onclick = () => {
+    if (!network) return;
+    const src = document.querySelector('#graph canvas');
+    if (!src) return;
+    const out = document.createElement('canvas');
+    out.width = src.width; out.height = src.height;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = getVar('--bg') || '#0A0A1A';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(src, 0, 0);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '600 ' + Math.round(out.width / 60) + 'px Inter, sans-serif';
+    ctx.fillText('Lumina', Math.round(out.width / 50), out.height - Math.round(out.width / 50));
+    out.toBlob(b => {
+      if (!b) { toast('Не удалось сохранить картинку.'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'lumina-graph.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  };
 
   // подсветить узел из чипа "путь к ответу"
   window.focusNode = (id) => {

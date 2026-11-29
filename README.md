@@ -44,6 +44,13 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `render.yaml` | Deploy config for Render |
 | `.env.example` | All environment variables with defaults |
 
+## Workspace extras
+
+- **Built-in example.** The empty workspace has a "готовый пример" button that draws a small
+  graph about photosynthesis from data stored in `app.html`, so a new visitor sees the result
+  without spending a request. Questions are disabled in the example.
+- **Export.** "Скачать PNG" saves the current graph as an image, "Весь граф" fits it to the screen.
+
 ## Run locally
 
 ```bash
