@@ -6,6 +6,18 @@
 <title>Lumina — граф знаний из научного текста</title>
 <meta name="description" content="Lumina превращает длинный научный текст в граф знаний и отвечает на вопросы, подсвечивая путь рассуждения." />
 
+<meta name="theme-color" content="#0B0B16" />
+<meta name="color-scheme" content="dark" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Lumina" />
+<meta property="og:locale" content="ru_RU" />
+<meta property="og:title" content="Lumina — граф знаний из научного текста" />
+<meta property="og:description" content="Вставь абзацы из учебника или статьи, задай вопрос — и увидишь граф понятий и путь рассуждения к ответу." />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Lumina — граф знаний из научного текста" />
+<meta name="twitter:description" content="Текст превращается в граф понятий, а ответ подсвечивает путь рассуждения." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B16'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23B7A8FF'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%236C63FF' stroke-width='2' opacity='.7'/%3E%3C/svg%3E" />
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
@@ -93,7 +105,8 @@ chip-btn{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute
 .inspector h4{font-size:15px;margin:9px 0 5px;line-height:1.25}
 .inspector p{font-size:12.5px;color:var(--muted);line-height:1.5}
 .inspector .meta{margin-top:9px;font-family:var(--mono);font-size:11px;color:var(--faint)}
-.inspector .x{position:absolute;top:10px;right:11px;color:var(--faint);font-size:16px;line-height:1}
+.inspector .x{position:absolute;top:6px;right:7px;width:30px;height:30px;border-radius:8px;color:var(--faint);font-size:18px;line-height:1;display:grid;place-items:center}
+.inspector .x:hover{color:var(--ink);background:var(--surface-2)}
 
 /* ---- сайдбар результата ---- */
 .side{min-height:0; overflow-y:auto; background:linear-gradient(180deg,var(--bg-2),var(--bg)); padding:18px}
@@ -174,7 +187,8 @@ textarea:focus,input:focus{outline:none;border-color:var(--accent)}
 
 /* ошибка */
 .errbox{width:min(520px,100%);text-align:center;background:var(--surface);border:1px solid rgba(251,113,133,.4);border-radius:16px;padding:24px}
-.errbox .ic{font-size:26px}
+.errbox .ic{display:grid;place-items:center;color:var(--danger)}
+.errbox .ic svg{width:30px;height:30px}
 .errbox h4{margin:8px 0;font-size:16px}
 .errbox p{font-size:13px;color:var(--muted);line-height:1.55}
 .errbox .actions{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -184,32 +198,47 @@ textarea:focus,input:focus{outline:none;border-color:var(--accent)}
 .toast.
 
 show{transform:translateX(-50%) translateY(0)}
+
+/* ---- доступность ---- */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:100;background:var(--surface-2);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:9px 14px;font-size:13px;font-weight:600;text-decoration:none;transition:top .15s}
+.skip-link:focus{top:12px}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--glow);outline-offset:2px;border-radius:6px}
+textarea:focus-visible,input[type=text]:focus-visible{outline:2px solid var(--glow);outline-offset:1px;border-color:var(--glow)}
+.seg button:focus-visible{outline-offset:-3px}
+.chip-btn:has(input:focus-visible){outline:2px solid var(--glow);outline-offset:2px}
+.chip-btn input:focus-visible{outline:none}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#composer">К форме разбора</a>
 <div class="app">
   <header>
     <div class="wordmark"><span class="spark"></span>Lum<em>ina</em></div>
     <div class="tagline">Граф знаний из длинного научного текста. Спроси — и увидишь путь к ответу.</div>
-    <div class="stats" id="stats"></div>
+    <div class="stats" id="stats" role="status" aria-label="Сводка по тексту"></div>
   </header>
 
-  <div class="work">
+  <main class="work">
     <!-- СЦЕНА ГРАФА -->
     <div class="stage">
       <div class="toolbar hidden" id="toolbar">
-        <div class="seg" id="modeSeg">
-          <button data-mode="tree" class="on">Дерево</button>
-          <button data-mode="web">Связи</button>
+        <div class="seg" id="modeSeg" role="group" aria-label="Вид графа">
+          <button data-mode="tree" class="on" aria-pressed="true">Дерево</button>
+          <button data-mode="web" aria-pressed="false">Связи</button>
         </div>
         <label class="chip-btn"><input type="checkbox" id="edgeLbl"> подписи связей</label>
-        <button class="chip-btn" id="fitBtn">▣ по центру</button>
-        <button class="chip-btn" id="onlyPath">✦ только путь</button>
+        <button class="chip-btn" id="fitBtn">По центру</button>
+        <button class="chip-btn" id="onlyPath" aria-pressed="false">Только путь</button>
       </div>
 
-      <button class="btn btn-ghost reopen hidden" id="reopenBtn">✎ Новый разбор</button>
+      <button class="btn btn-ghost reopen hidden" id="reopenBtn">Новый разбор</button>
 
-      <div id="graph"></div>
+      <div id="graph" role="img" aria-label="Граф знаний. Пока пуст: вставь текст и задай вопрос."></div>
 
       <div class="stage-empty" id="stageEmpty">
         <div class="big">Здесь появится граф знаний</div>
@@ -228,17 +257,17 @@ show{transform:translateX(-50%) translateY(0)}
     </div>
 
     <!-- САЙДБАР РЕЗУЛЬТАТА -->
-    <aside class="side" id="side">
+    <aside class="side" id="side" aria-label="Результат разбора" aria-live="polite">
       <div class="card" style="border-style:dashed;text-align:center;color:var(--faint)">
         <div style="font-size:13px;line-height:1.55">Ответ, ключевые факты, путь рассуждения и структурная схема появятся здесь после разбора.</div>
       </div>
     </aside>
-  </div>
+  </main>
 </div>
 
 <!-- КОМПОЗЕР -->
 <div class="composer-wrap" id="composerWrap">
-  <div class="composer" id="composer">
+  <div class="composer" id="composer" role="region" aria-label="Форма разбора текста">
     <div class="ttl">Разобрать текст</div>
     <div class="sub">Вставь фрагмент учебника, статьи или конспекта и спроси то, что хочешь понять.</div>
     <div class="field">
@@ -250,17 +279,17 @@ show{transform:translateX(-50%) translateY(0)}
       <input type="text" id="queryIn" placeholder="Например: почему образуется ионная связь?" />
     </div>
     <div class="actions">
-      <button class="btn btn-primary" id="runBtn">✦ Разобрать</button>
+      <button class="btn btn-primary" id="runBtn">Разобрать</button>
       <button class="btn btn-ghost" id="demoBtn">Показать на примере</button>
       <button class="btn btn-ghost hidden" id="closeComposer">Отмена</button>
     </div>
     <div class="hintrow">
-      Эндпоинт бэкенда: <code id="apiLabel"></code> · <button id="editApi" style="color:var(--accent-2);text-decoration:underline">изменить</button>
+      Эндпоинт бэкенда: <code id="apiLabel"></code> · <button id="editApi" type="button" style="color:var(--accent-2);text-decoration:underline">изменить</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ============================================================================
@@ -420,6 +449,8 @@ classList.remove('hidden');
   el.reopenBtn.classList.remove('hidden');
 
   graph.render(res.graph || {nodes:[],edges:[]});
+  const g=res.graph||{}, nN=(g.nodes||[]).length, nE=(g.edges||[]).length;
+  $('#graph').setAttribute('aria-label','Граф знаний: '+nN+' узлов и '+nE+' связей. Подробности в списке справа: путь к ответу и структурная схема.');
   renderStats(res.stats, res.explanation);
   renderSide(res);
 }
@@ -478,12 +509,13 @@ function renderSide(res){
 
 function showInspector(n){
   const c=typeColor(n.type);
-  el.inspector.innerHTML=`<span class="x" id="inspX">×</span>
+  el.inspector.innerHTML=`<button class="x" id="inspX" type="button" aria-label="Закрыть описание узла">×</button>
     <span class="type" style="background:${c}22;color:${c}">${esc(TYPE_RU[n.type]||n.type)}</span>
     <h4>${esc(n.name)}</h4>
     <p>${esc(n.description||'Описание не извлечено.')}</p>
     <div class="meta">упоминаний: ${n.mentions!=null?n.mentions:'—'}${n.in_answer?' · в пути к ответу':''}</div>`;
   el.inspector.classList.remove('hidden');
+  el.inspector.setAttribute('role','region'); el.inspector.setAttribute('aria-label','Описание узла: '+n.name);
   $('#inspX').addEventListener('click',()=>el.inspector.classList.add('hidden'));
 }
 
@@ -497,7 +529,7 @@ function showLoader(){
   el.composerWrap.classList.remove('hidden');
   el.composer.classList.add('hidden');
   let box=$('#loaderBox');
-  if(!box){ box=document.createElement('div'); box.id='loaderBox'; box.className='loader'; el.composerWrap.appendChild(box); }
+  if(!box){ box=document.createElement('div'); box.id='loaderBox'; box.className='loader'; box.setAttribute('role','status'); box.setAttribute('aria-live','polite'); el.composerWrap.appendChild(box); }
   box.classList.remove('hidden');
   box.
 
@@ -515,15 +547,16 @@ function showError(msg){
   hideLoaderShellOnly();
   el.composerWrap.classList.remove('hidden');
   let box=$('#errBox');
-  if(!box){ box=document.createElement('div'); box.id='errBox'; box.className='errbox'; el.composerWrap.appendChild(box); }
+  if(!box){ box=document.createElement('div'); box.id='errBox'; box.className='errbox'; box.setAttribute('role','alert'); el.composerWrap.appendChild(box); }
   box.classList.remove('hidden');
-  box.innerHTML=`<div class="ic">⚠️</div><h4>Не получилось разобрать</h4>
+  box.innerHTML=`<div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></div><h4>Не получилось разобрать</h4>
     <p>${esc(msg)}</p>
     <div class="actions">
       <button class="btn btn-ghost" id="errBack">← Изменить запрос</button>
       <button class="btn btn-primary" id="errDemo">Показать пример</button>
     </div>`;
-  $('#errBack').addEventListener('click',()=>{ box.classList.add('hidden'); el.composer.classList.remove('hidden'); });
+  $('#errBack').addEventListener('click',()=>{ box.classList.add('hidden'); el.composer.classList.remove('hidden'); el.textIn.focus(); });
+  $('#errBack').focus();
   $('#errDemo').addEventListener('click',()=>{ box.classList.add('hidden'); runDemo(); });
 }
 
@@ -567,17 +600,20 @@ el.runBtn.addEventListener('click',runAnalyze);
 el.demoBtn.addEventListener('click',runDemo);
 el.queryIn.addEventListener('keydown',e=>{ if(e.key==='Enter')runAnalyze(); });
 el.closeComposer.addEventListener('click',()=>el.composerWrap.classList.add('hidden'));
-el.reopenBtn.addEventListener('click',()=>{ el.composerWrap.classList.remove('hidden'); el.composer.classList.remove('hidden'); const e=$('#errBox'); if(e)e.classList.add('hidden'); hideLoaderShellOnly(); });
+el.reopenBtn.addEventListener('click',()=>{ el.composerWrap.classList.remove('hidden'); el.composer.classList.remove('hidden'); const e=$('#errBox'); if(e)e.classList.add('hidden'); hideLoaderShellOnly(); el.textIn.focus(); });
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(!el.inspector.classList.contains('hidden')){ el.inspector.classList.add('hidden'); return; }
+  if(!el.composerWrap.classList.contains('hidden') && !el.closeComposer.classList.contains('hidden')) el.composerWrap.classList.add('hidden');
+});
 el.editApi.addEventListener('click',()=>{ const u=prompt('URL эндпоинта бэкенда (POST {text, query}):',API_URL); if(u){ API_URL=u.trim(); el.apiLabel.textContent=API_URL; } });
 el.apiLabel.textContent=API_URL;
 
 el.modeSeg.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return;
-  [...el.modeSeg.children].forEach(x=>x.classList.toggle('on',x===b)); graph.setMode(b.dataset.mode); });
+  [...el.modeSeg.children].forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b?'true':'false'); }); graph.setMode(b.dataset.mode); });
 el.edgeLbl.addEventListener('change',e=>graph.toggleLabels(e.target.checked));
 el.fitBtn.addEventListener('click',()=>graph.fit());
-el.onlyPath.addEventListener('click',()=>{ const on=graph.togglePathOnly(); el.onlyPath.style.
-
-color=on?'#fff':''; el.onlyPath.style.borderColor=on?'var(--line-2)':''; });
+el.onlyPath.addEventListener('click',()=>{ const on=graph.togglePathOnly(); el.onlyPath.setAttribute('aria-pressed',on?'true':'false'); el.onlyPath.style.color=on?'#fff':''; el.onlyPath.style.borderColor=on?'var(--line-2)':''; });
 }
 // запускаем инициализацию только когда разметка готова
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', __bootLumina);
