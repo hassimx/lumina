@@ -41,6 +41,7 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `passkey_test.py` | Manual quality check: hides a fact in a long text and checks it is found |
 | `tests/` | Unit tests for the pipeline logic (no network needed) |
 | `guards.py` | Input limits, PDF check and the rate limiter, no framework imports |
+| `cache.py` | In-memory LRU cache with a time limit for graphs and answers |
 | `render.yaml` | Deploy config for Render |
 | `.env.example` | All environment variables with defaults |
 
@@ -122,6 +123,8 @@ in `GEMINI_API_KEY` and is never committed.
 | `MAX_QUERY_CHARS` | 500 | Longest question |
 | `ANALYZE_LIMIT` / `EXTRACT_LIMIT` | 6 / 12 | Requests per client per window |
 | `RATE_WINDOW_SEC` | 600 | Length of the rate limit window |
+| `CACHE_TTL_SEC` | 3600 | How long a cached graph or answer is kept |
+| `KNOWLEDGE_CACHE_SIZE` / `ANSWER_CACHE_SIZE` | 8 / 64 | Number of graphs / answers kept in memory |
 
 ## Deploy
 
@@ -129,10 +132,19 @@ in `GEMINI_API_KEY` and is never committed.
 `ALLOWED_ORIGINS` in the Render dashboard. On the free plan the service sleeps after
 inactivity and the first request takes 30-50 seconds, so warm it up before a demo.
 
+## Caching
+
+Building the graph is the slow part: one model call per chunk of text. It depends only on
+the text, so the graph and the global memory are kept in memory (keyed by a hash of the
+text with whitespace collapsed). A second question about the same text skips straight to
+the search and the answer. The exact same question about the same text is returned
+immediately. `stats.cached` in the response says what was reused: `"graph"`, `"answer"`
+or `null`. Entries expire after `CACHE_TTL_SEC`, and `/api/health` shows hits and misses.
+
 ## Limitations
 
-- The rate limiter lives in memory, so it resets on restart and each instance counts
-  separately. Fine for one small service, not for a cluster.
+- The rate limiter and the cache live in memory, so they reset on restart and each instance
+  counts separately. Fine for one small service, not for a cluster.
 - A document goes through several sequential model calls, so an answer takes roughly
   10-40 seconds.
 - Scanned PDFs without a text layer are rejected, there is no OCR yet.

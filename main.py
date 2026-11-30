@@ -17,6 +17,7 @@ from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+import cache
 import core
 import guards
 
@@ -96,6 +97,11 @@ def health():
             "analyze_per_window": guards.ANALYZE_LIMIT,
             "extract_per_window": guards.EXTRACT_LIMIT,
             "window_sec": guards.RATE_WINDOW_SEC,
+        },
+        "cache": {
+            "ttl_sec": cache.CACHE_TTL_SEC,
+            "graphs": cache.knowledge_cache.stats(),
+            "answers": cache.answer_cache.stats(),
         },
     }
 
