@@ -22,6 +22,8 @@ import zlib
 import requests
 from collections import defaultdict
 
+import cache
+
 # ─── КОНФИГ ───────────────────────────────────────────────────────────────────
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
@@ -405,6 +407,32 @@ def serialize_graph(graph: dict, top_ids: set[str]) -> dict:
 
 # ─── ГЛАВНАЯ ФУНКЦИЯ ──────────────────────────────────────────────────────────
 
+def build_knowledge(text: str) -> tuple[int, dict, str, bool]:
+    """
+    Steps 1-4: chunks, entities, graph with vectors and the global memory.
+    This is the expensive part (many model calls), and it depends only on the
+    text, so the result is kept and reused for follow-up questions.
+    Returns (chunk_count, graph, memory, from_cache). The graph is shared
+    between calls and must be treated as read-only.
+    """
+    key = cache.text_key(text)
+    hit = cache.knowledge_cache.get(key)
+    if hit is not None:
+        chunk_count, graph, memory = hit
+        return chunk_count, graph, memory, True
+
+    chunks    = step1_chunk(text)
+    extracted = step2_extract_entities(chunks)
+    graph     = step3_build_graph_with_vectors(extracted)
+
+    if not graph["nodes"]:
+        raise PipelineError("Не удалось извлечь ни одной сущности из текста")
+
+    memory = step4_memory(graph)
+    cache.knowledge_cache.put(key, (len(chunks), graph, memory))
+    return len(chunks), graph, memory, False
+
+
 def run_pipeline(text: str, query: str) -> dict:
     """
     Полный прогон. Возвращает dict, готовый к json-ответу API.
@@ -421,14 +449,13 @@ def run_pipeline(text: str, query: str) -> dict:
     if not query or not query.strip():
         raise PipelineError("Пустой запрос")
 
-    chunks      = step1_chunk(text)
-    extracted   = step2_extract_entities(chunks)
-    graph       = step3_build_graph_with_vectors(extracted)
+    akey = cache.answer_key(text, query)
+    ready = cache.answer_cache.get(akey)
+    if ready is not None:
+        # the very same question about the very same text: nothing to compute
+        return {**ready, "query": query, "stats": {**ready["stats"], "cached": "answer"}}
 
-    if not graph["nodes"]:
-        raise PipelineError("Не удалось извлечь ни одной сущности из текста")
-
-    memory      = step4_memory(graph)
+    chunk_count, graph, memory, graph_cached = build_knowledge(text)
     top_nodes   = step5_vector_retrieval(graph, query)
     answer_data = step6_generate_answer(memory, top_nodes, query)
     schema      = step6_reason_and_generate(memory, top_nodes, graph, query)
@@ -450,7 +477,7 @@ def run_pipeline(text: str, query: str) -> dict:
         ],
     }
 
-    return {
+    result = {
         "query":       query,
         "answer":      answer_data,
         "schema":      schema,
@@ -458,9 +485,14 @@ def run_pipeline(text: str, query: str) -> dict:
         "explanation": explanation,
         "stats": {
             "words":  len(text.split()),
-            "chunks": len(chunks),
+            "chunks": chunk_count,
             "nodes":  len(graph["nodes"]),
             "edges":  len(graph["edges"]),
             "top_k":  len(top_nodes),
+            "cached": "graph" if graph_cached else None,
         },
     }
+    # a broken schema ("Ошибка парсинга") is not worth remembering
+    if not any(item.get("type") == "error" for item in schema if isinstance(item, dict)):
+        cache.answer_cache.put(akey, result)
+    return result
