@@ -211,6 +211,7 @@
     width: 100%; max-width: 620px; background: var(--surface);
     border: 1px solid var(--border-lit); border-radius: 20px; padding: 28px;
     box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    max-height: calc(100vh - 48px); overflow-y: auto;
   }
   .modal h2 { font-family: 'Fraunces', 'Literata', serif; font-weight: 700; font-size: 22px; color: var(--white); margin-bottom: 6px; }
   .modal .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
@@ -238,6 +239,25 @@
   .hidden { display: none !important; }
   .modal .actions { display: flex; gap: 10px; margin-top: 20px; }
   .modal .hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  /* recent sources */
+  .recent { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .recent h3 { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 8px; }
+  .recent ul { list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 168px; overflow-y: auto; }
+  .recent li { display: flex; align-items: stretch; gap: 6px; }
+  .recent .open-src {
+    flex: 1; min-width: 0; text-align: left; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 12px; color: var(--text); font: inherit; font-size: 13px; transition: border-color .2s;
+  }
+  .recent .open-src:hover, .recent .open-src:focus-visible { border-color: var(--border-lit); }
+  .recent .open-src .t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent .open-src .m { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .recent .del-src {
+    flex: 0 0 34px; cursor: pointer; background: none; border: 1px solid var(--border);
+    border-radius: 10px; color: var(--muted); font-size: 16px; line-height: 1;
+  }
+  .recent .del-src:hover, .recent .del-src:focus-visible { color: var(--white); border-color: var(--border-lit); }
 
   /* error toast */
   .toast {
@@ -425,6 +445,10 @@
         <button class="btn primary" id="analyzeBtn">Построить граф</button>
         <button class="btn ghost" id="sampleBtn2" style="flex:0 0 auto;">Пример</button>
       </div>
+      <div class="recent hidden" id="recent">
+        <h3>Недавние источники</h3>
+        <ul id="recentList"></ul>
+      </div>
     </div>
   </div>
 
@@ -508,7 +532,7 @@
   }
 
   // ── ОТКРЫТЬ/ЗАКРЫТЬ МОДАЛКУ ──
-  function openModal(){ overlay.classList.add('open'); }
+  function openModal(){ renderRecent(); overlay.classList.add('open'); }
   function closeModal(){ overlay.classList.remove('open'); }
   $('newSourceBtn').onclick = openModal;
   $('emptyCTA').onclick = openModal;
@@ -560,6 +584,7 @@
       renderGraph(data.graph);
       renderStats(data.stats);
       addBotMsg(data);
+      saveRecent(currentText, query, data);
     } catch (err) {
       thinkingEl.remove();
       addErrorMsg('Нет связи с сервером Lumina. Проверьте, что бэкенд запущен: ' + API_BASE);
@@ -763,6 +788,71 @@
     $('stats').innerHTML =
       `<span>узлов <b>${s.nodes}</b></span><span>связей <b>${s.edges}</b></span><span>слов <b>${s.words}</b></span>`;
   }
+
+  // ── НЕДАВНИЕ ИСТОЧНИКИ (хранятся только в этом браузере) ──
+  const RECENT_KEY = 'lumina.recent.v1';
+  const RECENT_MAX = 6;            // сколько источников помним
+  const RECENT_TEXT_CAP = 150000;  // длиннее не сохраняем, чтобы не забить localStorage
+
+  function readRecent(){
+    try {
+      const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+  function writeRecent(list){
+    // если место кончилось, выкидываем самые старые записи и пробуем снова
+    for (let l = list.slice(); ; l.pop()) {
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(l)); return; }
+      catch (e) { if (!l.length) return; }
+    }
+  }
+  function textKey(text){
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return h.toString(36) + '-' + text.length;
+  }
+  function saveRecent(text, query, data){
+    if (!text || text.length > RECENT_TEXT_CAP || !data || !data.graph) return;
+    const id = textKey(text);
+    const title = text.replace(/\s+/g, ' ').trim().slice(0, 80);
+    const entry = { id, title, text, query, data, ts: Date.now() };
+    writeRecent([entry].concat(readRecent().filter(x => x.id !== id)).slice(0, RECENT_MAX));
+  }
+  function renderRecent(){
+    const list = readRecent();
+    const box = $('recent'), ul = $('recentList');
+    box.classList.toggle('hidden', !list.length);
+    ul.innerHTML = list.map(r => {
+      const when = new Date(r.ts).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const n = r.data && r.data.stats ? r.data.stats.nodes + ' узл.' : '';
+      return `<li>
+        <button type="button" class="open-src" data-id="${esc(r.id)}"><span class="t">${esc(r.title)}</span><span class="m">${esc(when)}${n ? ' · ' + esc(n) : ''}</span></button>
+        <button type="button" class="del-src" data-id="${esc(r.id)}" aria-label="Забыть этот источник" title="Забыть">×</button>
+      </li>`;
+    }).join('');
+  }
+  $('recentList').addEventListener('click', ev => {
+    const btn = ev.target.closest('button[data-id]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (btn.classList.contains('del-src')) {
+      writeRecent(readRecent().filter(x => x.id !== id));
+      renderRecent();
+      return;
+    }
+    const r = readRecent().find(x => x.id === id);
+    if (!r) return;
+    currentText = r.text;
+    closeModal();
+    $('stageEmpty').classList.add('hidden');
+    $('q').disabled = false; $('askBtn').disabled = false;
+    addUserMsg(r.query);
+    renderGraph(r.data.graph);
+    renderStats(r.data.stats);
+    addBotMsg(r.data);
+    toast('Открыт сохранённый разбор. Новые вопросы по этому тексту уйдут на сервер как обычно.');
+  });
 
   // ── УТИЛИТЫ ──
   function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }

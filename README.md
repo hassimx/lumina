@@ -51,6 +51,10 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
   graph about photosynthesis from data stored in `app.html`, so a new visitor sees the result
   without spending a request. Questions are disabled in the example.
 - **Export.** "Скачать PNG" saves the current graph as an image, "Весь граф" fits it to the screen.
+- **Recent sources.** The last six analysed texts (up to 150 000 characters each) are kept in the
+  browser's `localStorage` together with the last graph and answer. The "Недавние источники" list in
+  the upload dialog reopens one without a request; the cross button forgets it. Nothing is sent
+  anywhere and nothing is shared between browsers.
 
 ## Run locally
 
