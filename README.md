@@ -39,7 +39,7 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `index.html` | Landing page with a live demo of the graph |
 | `app.html` | Workspace: upload a book, ask a question, explore the graph |
 | `passkey_test.py` | Manual quality check: hides a fact in a long text and checks it is found |
-| `tests/` | Unit tests for the pipeline logic (no network needed) |
+| `tests/` | Unit tests for the pipeline logic and page checks (meta tags, fonts), no network needed |
 | `guards.py` | Input limits, PDF check and the rate limiter, no framework imports |
 | `cache.py` | In-memory LRU cache with a time limit for graphs and answers |
 | `render.yaml` | Deploy config for Render |
