@@ -172,6 +172,7 @@
     transition: background .2s;
   }
   .chip:hover { background: rgba(108,99,255,0.2); }
+  .chip:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
   .chip.matched { border-color: var(--ok); color: var(--ok); }
 
   .thinking { display: flex; gap: 5px; align-items: center; color: var(--muted); font-size: 13px; }
@@ -382,6 +383,7 @@
       <div class="stage-tools hidden" id="stageTools">
         <button class="btn ghost" id="fitBtn" title="Показать весь граф">Весь граф</button>
         <button class="btn ghost" id="pngBtn" title="Сохранить граф как картинку">Скачать PNG</button>
+        <button class="btn ghost" id="shareBtn" title="Скопировать ссылку на этот разбор">Поделиться</button>
       </div>
       <div class="stage-empty" id="stageEmpty">
         <div class="glyph">◈</div>
@@ -585,6 +587,7 @@
       renderStats(data.stats);
       addBotMsg(data);
       saveRecent(currentText, query, data);
+      lastResult = { query, data };
     } catch (err) {
       thinkingEl.remove();
       addErrorMsg('Нет связи с сервером Lumina. Проверьте, что бэкенд запущен: ' + API_BASE);
@@ -708,6 +711,7 @@
     renderGraph(SAMPLE.graph);
     renderStats(SAMPLE.stats);
     addBotMsg(SAMPLE);
+    lastResult = { query: 'Как растение превращает свет в еду? (пример)', data: SAMPLE };
     toast('Это готовый пример. Загрузите свой текст, и граф построится по нему.');
   };
 
@@ -743,6 +747,11 @@
 
   // ── СООБЩЕНИЯ ──
   const msgs = $('messages');
+  msgs.addEventListener('click', ev => { const c = ev.target.closest('.chip[data-node]'); if (c) window.focusNode(c.dataset.node); });
+  msgs.addEventListener('keydown', ev => {
+    const c = ev.target.closest && ev.target.closest('.chip[data-node]');
+    if (c && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); window.focusNode(c.dataset.node); }
+  });
   function scroll(){ msgs.scrollTop = msgs.scrollHeight; }
 
   function addUserMsg(t){
@@ -765,7 +774,7 @@
 
     const kpts = (a.key_points || []).map(p => `<li>${esc(p)}</li>`).join('');
     const chips = path.map(n =>
-      `<span class="chip ${n.type_matched ? 'matched' : ''}" onclick="focusNode('${n.id}')">${esc(n.name)}</span>`
+      `<span class="chip ${n.type_matched ? 'matched' : ''}" data-node="${esc(n.id)}" tabindex="0" role="button">${esc(n.name)}</span>`
     ).join('');
 
     const el = document.createElement('div'); el.className = 'msg bot';
@@ -851,8 +860,159 @@
     renderGraph(r.data.graph);
     renderStats(r.data.stats);
     addBotMsg(r.data);
+    lastResult = { query: r.query, data: r.data };
     toast('Открыт сохранённый разбор. Новые вопросы по этому тексту уйдут на сервер как обычно.');
   });
+
+  // ── ССЫЛКА НА РАЗБОР ──
+  // Граф и ответ упаковываются в #g=... (gzip + base64url). Исходный текст в ссылку
+  // не попадает, поэтому по общей ссылке можно смотреть граф, но нельзя задавать вопросы.
+  // Всё, что пришло из ссылки, проходит cleanShared: мы не доверяем чужим данным.
+  // <share-core>
+  const SHARE_MAX_NODES = 300, SHARE_MAX_EDGES = 600;
+  const SHARE_MAX_LINK = 8000;      // длиннее ссылки неудобно отправлять в мессенджерах
+  const SHARE_MAX_JSON = 400000;    // потолок после распаковки
+  const SAFE_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
+  const SHARE_TYPES = ['concept', 'method', 'person', 'term'];
+
+  function sStr(v, max){ return typeof v === 'string' ? v.slice(0, max) : ''; }
+  function sNum(v){ const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(Math.round(n), 100000) : 0; }
+
+  // Приводит любой объект к безопасной форме. Возвращает { query, data } или null.
+  function cleanShared(raw){
+    if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
+    const d = raw.d;
+    if (!d || !d.graph || !Array.isArray(d.graph.nodes) || !d.graph.nodes.length) return null;
+    const seen = new Set();
+    const nodes = [];
+    for (const n of d.graph.nodes.slice(0, SHARE_MAX_NODES)) {
+      if (!n || typeof n.id !== 'string' || !SAFE_ID.test(n.id) || seen.has(n.id)) continue;
+      seen.add(n.id);
+      nodes.push({
+        id: n.id,
+        name: sStr(n.name, 80) || n.id,
+        type: SHARE_TYPES.includes(n.type) ? n.type : 'concept',
+        mentions: sNum(n.mentions) || 1,
+        description: sStr(n.description, 300),
+        in_answer: n.in_answer === true,
+      });
+    }
+    if (!nodes.length) return null;
+    const edges = [];
+    for (const e of (Array.isArray(d.graph.edges) ? d.graph.edges : []).slice(0, SHARE_MAX_EDGES)) {
+      if (!e || !seen.has(e.from) || !seen.has(e.to)) continue;
+      edges.push({ from: e.from, to: e.to, label: sStr(e.label, 60), in_answer: e.in_answer === true });
+    }
+    const a = d.answer && typeof d.answer === 'object' ? d.answer : {};
+    const ex = d.explanation && typeof d.explanation === 'object' ? d.explanation : {};
+    const path = (Array.isArray(ex.path_nodes) ? ex.path_nodes : [])
+      .filter(p => p && typeof p.id === 'string' && seen.has(p.id)).slice(0, 20)
+      .map(p => ({ id: p.id, name: sStr(p.name, 80), type_matched: p.type_matched === true }));
+    return {
+      query: sStr(raw.q, 300),
+      data: {
+        graph: { nodes, edges },
+        stats: { nodes: nodes.length, edges: edges.length, words: sNum(d.stats && d.stats.words) },
+        answer: {
+          answer: sStr(a.answer, 600),
+          summary: sStr(a.summary, 1500),
+          key_points: (Array.isArray(a.key_points) ? a.key_points : []).slice(0, 10).map(p => sStr(p, 400)).filter(Boolean),
+        },
+        explanation: { query_intent: sStr(ex.query_intent, 40), path_nodes: path },
+      },
+    };
+  }
+
+  // Берёт ответ сервера и оставляет только то, что нужно для показа.
+  function slimResult(query, data){
+    return { v: 1, q: query, d: {
+      graph: data.graph,
+      stats: data.stats,
+      answer: data.answer,
+      explanation: data.explanation,
+    } };
+  }
+
+  function toB64url(bytes){
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function fromB64url(str){
+    const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  // Прогоняет байты через поток (сжатие или распаковка), не давая вырасти больше limit.
+  async function pipeBytes(bytes, stream, limit){
+    const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+    const parts = []; let total = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > limit) { await reader.cancel(); throw new Error('too big'); }
+      parts.push(value);
+    }
+    const out = new Uint8Array(total); let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
+  async function packShare(obj){
+    const raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === 'function') return 'z.' + toB64url(await pipeBytes(raw, new CompressionStream('gzip'), SHARE_MAX_JSON));
+    return 'r.' + toB64url(raw);
+  }
+  // Возвращает очищенный { query, data } или null, если ссылка битая или подозрительная.
+  async function unpackShare(token){
+    try {
+      const m = /^([zr])\.([A-Za-z0-9_-]+)$/.exec(token || '');
+      if (!m || token.length > SHARE_MAX_LINK * 2) return null;
+      let bytes = fromB64url(m[2]);
+      if (m[1] === 'z') {
+        if (typeof DecompressionStream !== 'function') return null;
+        bytes = await pipeBytes(bytes, new DecompressionStream('gzip'), SHARE_MAX_JSON);
+      } else if (bytes.length > SHARE_MAX_JSON) return null;
+      return cleanShared(JSON.parse(new TextDecoder().decode(bytes)));
+    } catch (e) { return null; }
+  }
+  // </share-core>
+
+  let lastResult = null;   // последний показанный разбор: { query, data }
+
+  function showResult(query, data, readOnly){
+    $('stageEmpty').classList.add('hidden');
+    if (!readOnly) { $('q').disabled = false; $('askBtn').disabled = false; }
+    addUserMsg(query);
+    renderGraph(data.graph);
+    renderStats(data.stats);
+    addBotMsg(data);
+    lastResult = { query, data };
+  }
+
+  $('shareBtn').onclick = async () => {
+    if (!lastResult) { toast('Сначала постройте граф.'); return; }
+    let token;
+    try { token = await packShare(slimResult(lastResult.query, lastResult.data)); }
+    catch (e) { toast('Не удалось собрать ссылку.'); return; }
+    if (token.length > SHARE_MAX_LINK) { toast('Разбор слишком большой для ссылки. Сохраните картинку: кнопка «Скачать PNG».'); return; }
+    const url = location.origin + location.pathname + '#g=' + token;
+    try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована. По ней откроется граф и ответ, без исходного текста.'); }
+    catch (e) { history.replaceState(null, '', '#g=' + token); toast('Ссылка в адресной строке, скопируйте её оттуда.'); }
+  };
+
+  // Открывает разбор из #g=..., если он есть. Возвращает true, если что-то показали.
+  async function openSharedFromHash(){
+    const m = /^#g=(.+)$/.exec(location.hash);
+    if (!m) return false;
+    const res = await unpackShare(m[1]);
+    if (!res) { toast('Эта ссылка повреждена или не от Lumina.'); return false; }
+    currentText = '';
+    showResult(res.query || 'Общая картина', res.data, true);
+    toast('Открыт чужой разбор. Вопросы отключены: загрузите свой текст, чтобы спрашивать.');
+    return true;
+  }
 
   // ── УТИЛИТЫ ──
   function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -911,11 +1071,11 @@
   async function initAuth(){
     if (!sb) { showGate('Supabase не настроен — вход невозможен.'); return; }
     const { data: { session } } = await sb.auth.getSession();
-    if (session) { hideGate(); showUser(session.user); openModal(); }
+    if (session) { hideGate(); showUser(session.user); if (!(await openSharedFromHash())) openModal(); }
     else { showGate(); }
 
     sb.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session) { hideGate(); showUser(session.user); openModal(); }
+      if (event === 'SIGNED_IN' && session) { hideGate(); showUser(session.user); openSharedFromHash().then(ok => { if (!ok) openModal(); }); }
       if (event === 'SIGNED_OUT') { location.reload(); }
     });
   }

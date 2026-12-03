@@ -51,6 +51,11 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
   graph about photosynthesis from data stored in `app.html`, so a new visitor sees the result
   without spending a request. Questions are disabled in the example.
 - **Export.** "Скачать PNG" saves the current graph as an image, "Весь граф" fits it to the screen.
+- **Share link.** The "Поделиться" button copies a link with the graph and the answer packed into the
+  URL hash (gzip + base64url, up to 8 000 characters). The source text is not included, so whoever
+  opens the link sees the graph read-only and cannot ask questions. Everything that arrives through
+  a link is validated and trimmed in the browser before it is drawn. `tests/test_share_link.py`
+  runs that code in Node.
 - **Recent sources.** The last six analysed texts (up to 150 000 characters each) are kept in the
   browser's `localStorage` together with the last graph and answer. The "Недавние источники" list in
   the upload dialog reopens one without a request; the cross button forgets it. Nothing is sent
