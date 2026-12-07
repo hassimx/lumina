@@ -61,3 +61,21 @@ def test_no_vendor_wording(page):
     text = _read(page).lower()
     for word in ("claude", "anthropic", "ai-generated", "generated with"):
         assert word not in text, word
+
+
+def test_intro_screen_is_wired():
+    html = _read("index.html")
+    for ident in ("intro", "introDemo", "introOwn", "introSkip"):
+        assert f'id="{ident}"' in html, ident
+    # the page behind the intro must be inert while it is open, and limits shown to visitors must match the backend
+    assert "setAttribute('inert'" in html
+    assert "до 600 000 знаков" in html and "PDF до 15 МБ" in html
+    assert "6 разборов за 10 минут" in html
+
+
+def test_intro_limits_match_backend_defaults():
+    guards = (ROOT / "guards.py").read_text(encoding="utf-8")
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'str(600_000)' in guards
+    assert '"6"' in guards and '"600"' in guards
+    assert "15 * 1024 * 1024" in main

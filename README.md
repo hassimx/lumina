@@ -36,7 +36,7 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | --- | --- |
 | `main.py` | FastAPI app: routes, CORS, PDF text extraction |
 | `core.py` | The pipeline described above |
-| `index.html` | Landing page with a live demo of the graph |
+| `index.html` | Landing page: intro screen with an animated scheme, then the form and the live graph |
 | `app.html` | Workspace: upload a book, ask a question, explore the graph |
 | `passkey_test.py` | Manual quality check: hides a fact in a long text and checks it is found |
 | `tests/` | Unit tests for the pipeline logic and page checks (meta tags, fonts), no network needed |
@@ -44,6 +44,14 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `cache.py` | In-memory LRU cache with a time limit for graphs and answers |
 | `render.yaml` | Deploy config for Render |
 | `.env.example` | All environment variables with defaults |
+
+## Landing intro
+
+The first visit opens an intro screen: headline, a short looping scheme (text lines grow into a graph and the
+path to the answer lights up), three steps and the real limits. "Показать на примере" closes it and runs the
+built-in example, "Разобрать свой текст" moves focus to the form. The page behind it is `inert` while the intro
+is open, the animation is pure CSS and stops under `prefers-reduced-motion`. The intro is shown once per browser
+session (`sessionStorage`). The limits printed there are checked against the backend defaults in `tests/test_pages.py`.
 
 ## Workspace extras
 
