@@ -109,6 +109,39 @@
     border: 2px solid var(--glow); box-shadow: 0 0 8px var(--glow);
   }
 
+
+  /* node details */
+  .node-panel {
+    position: absolute; left: 16px; top: 16px; z-index: 11; width: min(300px, calc(100% - 32px));
+    max-height: calc(100% - 100px); overflow: auto;
+    background: rgba(18,18,42,0.94); border: 1px solid var(--border-lit); border-radius: 14px;
+    padding: 14px 16px 12px; animation: panel-in .22s ease-out;
+  }
+  .node-panel.hidden { display: none; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .node-panel .np-type { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .node-panel .np-type i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .node-panel h3 { font-family: 'Fraunces', 'Literata', serif; font-weight: 700; font-size: 19px; color: var(--white); margin: 4px 0 6px; padding-right: 22px; }
+  .node-panel p { font-size: 13px; line-height: 1.5; color: var(--text); }
+  .node-panel .np-meta { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .node-panel ul { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .node-panel li button {
+    width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px;
+    padding: 5px 8px; font: inherit; font-size: 12.5px; color: var(--text); cursor: pointer;
+  }
+  .node-panel li button:hover, .node-panel li button:focus-visible { border-color: var(--border-lit); outline: none; background: rgba(108,99,255,0.1); }
+  .node-panel li em { color: var(--muted); font-style: normal; }
+  .node-panel .np-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .node-panel .np-actions .btn { padding: 6px 10px; font-size: 12px; }
+  .node-panel .np-close { position: absolute; right: 8px; top: 6px; background: none; border: none; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+  .node-panel .np-close:hover, .node-panel .np-close:focus-visible { color: var(--white); outline: 2px solid var(--border-lit); }
+  @media (max-width: 860px) {
+    .node-panel { top: 56px; max-height: 38%; padding: 10px 12px; }
+    .node-panel h3 { font-size: 16px; margin-bottom: 4px; }
+    .node-panel ul { margin-top: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .node-panel { animation: none; } }
+
   /* empty state on stage */
   .stage-empty {
     position: absolute; inset: 0; z-index: 5;
@@ -405,6 +438,15 @@
         <button class="btn primary" id="emptyCTA" style="flex:0 0 auto;min-width:220px;margin-top:6px;">Загрузить источник</button>
         <button class="btn link" id="sampleBtn">или посмотреть готовый пример</button>
       </div>
+      <aside class="node-panel hidden" id="nodePanel" aria-live="polite" aria-label="Сведения об узле">
+        <button class="np-close" id="npClose" aria-label="Закрыть">×</button>
+        <div class="np-type"><i id="npDot"></i><span id="npType"></span></div>
+        <h3 id="npName"></h3>
+        <p id="npDesc"></p>
+        <div class="np-meta" id="npMeta"></div>
+        <div class="np-actions"><button class="btn ghost" id="npToggle" type="button"></button></div>
+        <ul id="npLinks"></ul>
+      </aside>
       <div class="legend hidden" id="legend">
         <div class="item"><span class="sw" style="background:var(--t-concept)"></span>концепция</div>
         <div class="item"><span class="sw" style="background:var(--t-method)"></span>метод</div>
@@ -485,6 +527,9 @@
   let currentText = '';      // текст загруженного источника
   let network = null;        // экземпляр vis-network
   let nodesDS = null, edgesDS = null;
+  let currentGraph = null;   // граф на экране
+  let collapsed = new Map(); // id узла -> список скрытых им узлов
+  let openId = null;         // узел, открытый в панели
 
   // ── ЭЛЕМЕНТЫ ──
   const $ = id => document.getElementById(id);
@@ -640,6 +685,7 @@
 
     nodesDS = new vis.DataSet(nodes);
     edgesDS = new vis.DataSet(edges);
+    currentGraph = graph; collapsed = new Map(); closeNode();
 
     if (!network) {
       network = new vis.Network($('graph'), { nodes: nodesDS, edges: edgesDS }, {
@@ -648,16 +694,72 @@
         interaction: { hover: true, tooltipDelay: 120 },
       });
       network.on('click', params => {
-        if (params.nodes.length) {
-          const n = graph.nodes.find(x => x.id === params.nodes[0]);
-          if (n) toast(`${n.name}: ${n.description || 'нет описания'}`);
-        }
+        if (params.nodes.length) openNode(params.nodes[0]); else closeNode();
+      });
+      network.on('doubleClick', params => {
+        if (params.nodes.length) toggleBranch(params.nodes[0]);
       });
     } else {
       network.setData({ nodes: nodesDS, edges: edgesDS });
     }
   }
 
+
+  // ── СВЕДЕНИЯ ОБ УЗЛЕ И СВОРАЧИВАНИЕ ВЕТОК ──
+  const TYPE_RU = { concept: 'концепция', method: 'метод', person: 'персона', term: 'термин' };
+  function hiddenSet(){ const h = new Set(); collapsed.forEach(list => list.forEach(x => h.add(x))); return h; }
+  function applyHidden(){
+    const h = hiddenSet();
+    nodesDS.update(currentGraph.nodes.map(n => ({ id: n.id, hidden: h.has(n.id) })));
+    edgesDS.update(currentGraph.edges.map((e, i) => ({ id: 'e' + i, hidden: h.has(e.from) || h.has(e.to) })));
+  }
+  function openNode(id){
+    if (!currentGraph) return;
+    const n = currentGraph.nodes.find(x => x.id === id); if (!n) return;
+    openId = id;
+    const byId = new Map(currentGraph.nodes.map(x => [x.id, x]));
+    $('npDot').style.background = TYPE_COLORS[n.type] || '#6C63FF';
+    $('npType').textContent = (TYPE_RU[n.type] || n.type) + (n.in_answer ? ' · в ответе' : '');
+    $('npName').textContent = n.name;
+    $('npDesc').textContent = n.description || 'У этого узла пока нет описания.';
+    $('npMeta').textContent = 'упоминаний: ' + (n.mentions || 0);
+    const ul = $('npLinks'); ul.textContent = '';
+    currentGraph.edges.forEach(e => {
+      if (e.from !== id && e.to !== id) return;
+      const other = byId.get(e.from === id ? e.to : e.from); if (!other) return;
+      const li = document.createElement('li'); const b = document.createElement('button');
+      b.type = 'button';
+      const arrow = e.from === id ? '→ ' : '← ';
+      b.append(arrow + other.name + ' ');
+      const em = document.createElement('em'); em.textContent = e.label || ''; b.appendChild(em);
+      b.onclick = () => { openNode(other.id); network.focus(other.id, { scale: 1.1, animation: true }); network.selectNodes([other.id]); };
+      li.appendChild(b); ul.appendChild(li);
+    });
+    updateToggle();
+    $('nodePanel').classList.remove('hidden');
+  }
+  function closeNode(){ openId = null; const p = $('nodePanel'); if (p) p.classList.add('hidden'); }
+  function updateToggle(){
+    const b = $('npToggle'); if (!openId) return;
+    if (collapsed.has(openId)) { b.textContent = 'Развернуть ветку (' + collapsed.get(openId).length + ')'; b.disabled = false; return; }
+    const cut = branchOf(currentGraph.nodes, currentGraph.edges, openId).filter(x => !hiddenSet().has(x));
+    b.textContent = cut.length ? 'Свернуть ветку (' + cut.length + ')' : 'Нечего сворачивать';
+    b.disabled = !cut.length;
+  }
+  function toggleBranch(id){
+    if (!currentGraph) return;
+    if (collapsed.has(id)) collapsed.delete(id);
+    else {
+      const cut = branchOf(currentGraph.nodes, currentGraph.edges, id).filter(x => !hiddenSet().has(x));
+      if (!cut.length) { toast('У этого узла нет ветки, которую можно свернуть.'); return; }
+      collapsed.set(id, cut);
+    }
+    applyHidden();
+    if (openId === id) updateToggle();
+  }
+  $('npClose').onclick = closeNode;
+  $('npToggle').onclick = () => { if (openId) toggleBranch(openId); };
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && openId) closeNode(); });
 
   // ── ГОТОВЫЙ ПРИМЕР (без обращения к серверу) ──
   const SAMPLE = {
@@ -881,6 +983,32 @@
   // Граф и ответ упаковываются в #g=... (gzip + base64url). Исходный текст в ссылку
   // не попадает, поэтому по общей ссылке можно смотреть граф, но нельзя задавать вопросы.
   // Всё, что пришло из ссылки, проходит cleanShared: мы не доверяем чужим данным.
+
+  // <branch-core>
+  // Ветка узла: всё, что отрезается от основной части графа, если убрать этот узел.
+  // Если ничего не отрезается, сворачиваются только соседи с единственной связью.
+  function branchOf(nodes, edges, id){
+    const adj = new Map(nodes.map(n => [n.id, new Set()]));
+    for (const e of edges) {
+      if (e.from === e.to || !adj.has(e.from) || !adj.has(e.to)) continue;
+      adj.get(e.from).add(e.to); adj.get(e.to).add(e.from);
+    }
+    if (!adj.has(id)) return [];
+    const others = nodes.filter(n => n.id !== id);
+    if (!others.length) return [];
+    const anchor = others.slice().sort((a, b) =>
+      (b.in_answer ? 1 : 0) - (a.in_answer ? 1 : 0) || (b.mentions || 0) - (a.mentions || 0))[0].id;
+    const seen = new Set([anchor]); const stack = [anchor];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const nb of adj.get(cur)) if (nb !== id && !seen.has(nb)) { seen.add(nb); stack.push(nb); }
+    }
+    const cut = others.filter(n => !seen.has(n.id)).map(n => n.id);
+    if (cut.length) return cut;
+    return [...adj.get(id)].filter(nb => adj.get(nb).size === 1);
+  }
+  // </branch-core>
+
   // <share-core>
   const SHARE_MAX_NODES = 300, SHARE_MAX_EDGES = 600;
   const SHARE_MAX_LINK = 8000;      // длиннее ссылки неудобно отправлять в мессенджерах

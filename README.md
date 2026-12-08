@@ -64,6 +64,11 @@ session (`sessionStorage`). The limits printed there are checked against the bac
   opens the link sees the graph read-only and cannot ask questions. Everything that arrives through
   a link is validated and trimmed in the browser before it is drawn. `tests/test_share_link.py`
   runs that code in Node.
+- **Node details and collapsing.** A click on a node opens a panel with its type, description, number of
+  mentions and a list of connections (each one jumps to the neighbour). "Свернуть ветку" (or a double click)
+  hides everything that would be cut off from the main part of the graph if that node were removed, or just
+  the dead-end neighbours when nothing is cut off; "Развернуть ветку" brings it back. `Esc` closes the panel.
+  The branch logic is plain JavaScript inside `app.html` and is tested in Node (`tests/test_branch.py`).
 - **Recent sources.** The last six analysed texts (up to 150 000 characters each) are kept in the
   browser's `localStorage` together with the last graph and answer. The "Недавние источники" list in
   the upload dialog reopens one without a request; the cross button forgets it. Nothing is sent
