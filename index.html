@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Lumina — граф знаний из научного текста</title>
-<meta name="description" content="Lumina превращает длинный научный текст в граф знаний и отвечает на вопросы, подсвечивая путь рассуждения." />
+<title data-i18n="title">Lumina — граф знаний из научного текста</title>
+<meta name="description" content="Lumina превращает длинный научный текст в граф знаний и отвечает на вопросы, подсвечивая путь рассуждения." data-i18n-attr="content:metaDesc" />
 
 <meta name="theme-color" content="#0B0B16" />
 <meta name="color-scheme" content="dark" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Lumina" />
-<meta property="og:locale" content="ru_RU" />
-<meta property="og:title" content="Lumina — граф знаний из научного текста" />
-<meta property="og:description" content="Вставь абзацы из учебника или статьи, задай вопрос — и увидишь граф понятий и путь рассуждения к ответу." />
+<meta property="og:locale" content="ru_RU" data-i18n-attr="content:ogLocale" />
+<meta property="og:title" content="Lumina — граф знаний из научного текста" data-i18n-attr="content:title" />
+<meta property="og:description" content="Вставь абзацы из учебника или статьи, задай вопрос — и увидишь граф понятий и путь рассуждения к ответу." data-i18n-attr="content:ogDesc" />
 <meta name="twitter:card" content="summary" />
-<meta name="twitter:title" content="Lumina — граф знаний из научного текста" />
-<meta name="twitter:description" content="Текст превращается в граф понятий, а ответ подсвечивает путь рассуждения." />
+<meta name="twitter:title" content="Lumina — граф знаний из научного текста" data-i18n-attr="content:title" />
+<meta name="twitter:description" content="Текст превращается в граф понятий, а ответ подсвечивает путь рассуждения." data-i18n-attr="content:twDesc" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B16'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23B7A8FF'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%236C63FF' stroke-width='2' opacity='.7'/%3E%3C/svg%3E" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -220,6 +220,10 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:2px solid var(--gl
 .intro.gone{display:none}
 .intro-in{max-width:1120px;margin:0 auto;padding:22px 24px 72px}
 .intro-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.intro-top-r{display:flex;align-items:center;gap:10px}
+.langbtn{font:600 12px Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--muted);background:transparent;border:1px solid var(--line-2);border-radius:999px;padding:7px 12px;cursor:pointer;transition:color .15s,border-color .15s}
+.langbtn:hover{color:#fff;border-color:var(--glow)}
+.langbtn:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
 .intro-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:center;padding:56px 0 40px}
 .intro h1{font-family:Fraunces,Literata,serif;font-weight:600;font-size:clamp(32px,5vw,56px);line-height:1.08;letter-spacing:-.02em;color:#fff;text-wrap:balance}
 .intro h1 em{font-style:italic;color:var(--spark)}
@@ -271,29 +275,32 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:2px solid var(--gl
 </style>
 </head>
 <body>
-<a class="skip-link" href="#composer">К форме разбора</a>
+<a class="skip-link" href="#composer" data-i18n="skip">К форме разбора</a>
 <section class="intro" id="intro" aria-labelledby="introTitle">
   <div class="intro-in">
     <div class="intro-top">
       <div class="wordmark"><span class="spark"></span>Lum<em>ina</em></div>
-      <button class="btn btn-ghost" id="introSkip" type="button">К форме</button>
+      <div class="intro-top-r">
+        <button class="langbtn" type="button" data-langbtn></button>
+        <button class="btn btn-ghost" id="introSkip" type="button" data-i18n="introSkip">К форме</button>
+      </div>
     </div>
 
     <div class="intro-hero">
       <div>
-        <h1 id="introTitle">Длинный параграф, а&nbsp;понять надо <em>за вечер</em>. Увидь, как идеи связаны.</h1>
-        <p class="lead">Вставь текст из учебника или статьи и задай вопрос. Lumina разложит его на понятия и связи, нарисует граф и подсветит цепочку, которая ведёт к ответу.</p>
+        <h1 id="introTitle" data-i18n-html="h1">Длинный параграф, а&nbsp;понять надо <em>за вечер</em>. Увидь, как идеи связаны.</h1>
+        <p class="lead" data-i18n="lead">Вставь текст из учебника или статьи и задай вопрос. Lumina разложит его на понятия и связи, нарисует граф и подсветит цепочку, которая ведёт к ответу.</p>
         <div class="intro-cta">
-          <button class="btn btn-spark" id="introDemo" type="button">Показать на примере</button>
-          <button class="btn btn-ghost" id="introOwn" type="button">Разобрать свой текст</button>
+          <button class="btn btn-spark" id="introDemo" type="button" data-i18n="showExample">Показать на примере</button>
+          <button class="btn btn-ghost" id="introOwn" type="button" data-i18n="ownText">Разобрать свой текст</button>
         </div>
-        <p class="intro-note">Пример работает без запроса к серверу и ничего не тратит.</p>
+        <p class="intro-note" data-i18n="introNote">Пример работает без запроса к серверу и ничего не тратит.</p>
       </div>
 
       <figure class="demo-fig">
         <svg viewBox="0 0 440 300" role="img" aria-labelledby="dmT dmD">
-          <title id="dmT">Как работает Lumina</title>
-          <desc id="dmD">Слева строки текста, справа из них вырастает граф понятий. Цепочка от электроотрицательности через электроны и ионы к ионной связи подсвечивается и даёт ответ.</desc>
+          <title id="dmT" data-i18n="dmTitle">Как работает Lumina</title>
+          <desc id="dmD" data-i18n="dmDesc">Слева строки текста, справа из них вырастает граф понятий. Цепочка от электроотрицательности через электроны и ионы к ионной связи подсвечивается и даёт ответ.</desc>
           <g aria-hidden="true">
             <rect class="dm-line" x="14" y="26" width="104" height="7" rx="3.5"/>
             <rect class="dm-hot" x="14" y="46" width="62" height="7" rx="3.5"/><rect class="dm-line" x="82" y="46" width="40" height="7" rx="3.5"/>
@@ -308,85 +315,86 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:2px solid var(--gl
             <path class="dm-path" pathLength="1" style="--d:.5s" d="M330 120 L300 200"/>
             <path class="dm-path" pathLength="1" style="--d:1s" d="M300 200 L390 235"/>
 
-            <g class="dm-node dm-lit" style="--d:.0s"><circle cx="250" cy="70" r="11"/><text x="250" y="48" text-anchor="middle">электроотрицательность</text></g>
-            <g class="dm-node dm-lit" style="--d:.0s"><circle cx="330" cy="120" r="11"/><text x="346" y="124">электрон</text></g>
-            <g class="dm-node dm-lit" style="--d:.0s"><circle cx="300" cy="200" r="11"/><text x="270" y="224" text-anchor="middle">ион</text></g>
-            <g class="dm-node dm-lit" style="--d:.0s"><circle cx="390" cy="235" r="13"/><text x="390" y="266" text-anchor="middle">ионная связь</text></g>
-            <g class="dm-node" style="--d:.1s"><circle cx="400" cy="70" r="9"/><text x="400" y="52" text-anchor="middle">атом</text></g>
+            <g class="dm-node dm-lit" style="--d:.0s"><circle cx="250" cy="70" r="11"/><text x="250" y="48" text-anchor="middle" data-i18n="dmN1">электроотрицательность</text></g>
+            <g class="dm-node dm-lit" style="--d:.0s"><circle cx="330" cy="120" r="11"/><text x="346" y="124" data-i18n="dmN2">электрон</text></g>
+            <g class="dm-node dm-lit" style="--d:.0s"><circle cx="300" cy="200" r="11"/><text x="270" y="224" text-anchor="middle" data-i18n="dmN3">ион</text></g>
+            <g class="dm-node dm-lit" style="--d:.0s"><circle cx="390" cy="235" r="13"/><text x="390" y="266" text-anchor="middle" data-i18n="dmN4">ионная связь</text></g>
+            <g class="dm-node" style="--d:.1s"><circle cx="400" cy="70" r="9"/><text x="400" y="52" text-anchor="middle" data-i18n="dmN5">атом</text></g>
             <g class="dm-node" style="--d:.2s"><circle cx="230" cy="160" r="9"/><text x="200" y="152" text-anchor="middle">NaCl</text></g>
-            <g class="dm-node" style="--d:.3s"><circle cx="180" cy="235" r="9"/><text x="180" y="262" text-anchor="middle">кристалл</text></g>
+            <g class="dm-node" style="--d:.3s"><circle cx="180" cy="235" r="9"/><text x="180" y="262" text-anchor="middle" data-i18n="dmN7">кристалл</text></g>
           </g>
-          <text class="dm-ans" x="14" y="290">Ответ: электроны переходят к более электроотрицательному атому.</text>
+          <text class="dm-ans" x="14" y="290" data-i18n="dmAns">Ответ: электроны переходят к более электроотрицательному атому.</text>
         </svg>
-        <figcaption>Схема работы на учебном примере по химии, не скриншот настоящего разбора.</figcaption>
+        <figcaption data-i18n="dmCap">Схема работы на учебном примере по химии, не скриншот настоящего разбора.</figcaption>
       </figure>
     </div>
 
-    <h2>Как это работает</h2>
+    <h2 data-i18n="howH">Как это работает</h2>
     <ol class="intro-steps">
-      <li data-n="1"><b>Текст режется на куски</b>Модель находит в каждом куске понятия, методы, людей и термины и то, как они связаны.</li>
-      <li data-n="2"><b>Из понятий складывается граф</b>Можно смотреть деревом или сетью связей, нажимать на узлы и читать, что о них сказано в тексте.</li>
-      <li data-n="3"><b>Вопрос подсвечивает путь</b>Lumina ищет ближайшие по смыслу узлы и показывает, через какие из них получился ответ. Граф можно сохранить как PNG или отправить ссылкой.</li>
+      <li data-n="1" data-i18n-html="st1"><b>Текст режется на куски</b>Модель находит в каждом куске понятия, методы, людей и термины и то, как они связаны.</li>
+      <li data-n="2" data-i18n-html="st2"><b>Из понятий складывается граф</b>Можно смотреть деревом или сетью связей, нажимать на узлы и читать, что о них сказано в тексте.</li>
+      <li data-n="3" data-i18n-html="st3"><b>Вопрос подсвечивает путь</b>Lumina ищет ближайшие по смыслу узлы и показывает, через какие из них получился ответ. Граф можно сохранить как PNG или отправить ссылкой.</li>
     </ol>
 
     <div class="intro-limits">
-      <h2>Что важно знать заранее</h2>
+      <h2 data-i18n="limH">Что важно знать заранее</h2>
       <dl>
-        <dt>Размер</dt><dd>до 600 000 знаков текста или PDF до 15 МБ.</dd>
-        <dt>Частота</dt><dd>6 разборов за 10 минут с одного адреса, чтобы хватило всем.</dd>
-        <dt>Точность</dt><dd>граф строит языковая модель, поэтому она может пропустить связь или назвать лишнюю. Сверяйся с текстом, он под рукой в подсказках узлов.</dd>
-        <dt>Приватность</dt><dd>история последних источников хранится только в твоём браузере.</dd>
+        <dt data-i18n="limSizeT">Размер</dt><dd data-i18n="limSizeD">до 600 000 знаков текста или PDF до 15 МБ.</dd>
+        <dt data-i18n="limRateT">Частота</dt><dd data-i18n="limRateD">6 разборов за 10 минут с одного адреса, чтобы хватило всем.</dd>
+        <dt data-i18n="limAccT">Точность</dt><dd data-i18n="limAccD">граф строит языковая модель, поэтому она может пропустить связь или назвать лишнюю. Сверяйся с текстом, он под рукой в подсказках узлов.</dd>
+        <dt data-i18n="limPrivT">Приватность</dt><dd data-i18n="limPrivD">история последних источников хранится только в твоём браузере.</dd>
       </dl>
     </div>
 
-    <p class="intro-foot">Учебный проект команды Lumina. Бэкенд и этот экран сделала <a href="https://github.com/hassimx/lumina" style="color:var(--glow)" rel="noopener">Алёна</a>.</p>
+    <p class="intro-foot" data-i18n-html="foot">Учебный проект команды Lumina. Бэкенд и этот экран сделала <a href="https://github.com/hassimx/lumina" style="color:var(--glow)" rel="noopener">Алёна</a>.</p>
   </div>
 </section>
 
 <div class="app">
   <header>
     <div class="wordmark"><span class="spark"></span>Lum<em>ina</em></div>
-    <div class="tagline">Граф знаний из длинного научного текста. Спроси — и увидишь путь к ответу.</div>
-    <div class="stats" id="stats" role="status" aria-label="Сводка по тексту"></div>
+    <div class="tagline" data-i18n="tagline">Граф знаний из длинного научного текста. Спроси — и увидишь путь к ответу.</div>
+    <div class="stats" id="stats" role="status" aria-label="Сводка по тексту" data-i18n-attr="aria-label:statsAria"></div>
+    <button class="langbtn" type="button" data-langbtn></button>
   </header>
 
   <main class="work">
     <!-- СЦЕНА ГРАФА -->
     <div class="stage">
       <div class="toolbar hidden" id="toolbar">
-        <div class="seg" id="modeSeg" role="group" aria-label="Вид графа">
-          <button data-mode="tree" class="on" aria-pressed="true">Дерево</button>
-          <button data-mode="web" aria-pressed="false">Связи</button>
+        <div class="seg" id="modeSeg" role="group" aria-label="Вид графа" data-i18n-attr="aria-label:viewAria">
+          <button data-mode="tree" class="on" aria-pressed="true" data-i18n="modeTree">Дерево</button>
+          <button data-mode="web" aria-pressed="false" data-i18n="modeWeb">Связи</button>
         </div>
-        <label class="chip-btn"><input type="checkbox" id="edgeLbl"> подписи связей</label>
-        <button class="chip-btn" id="fitBtn">По центру</button>
-        <button class="chip-btn" id="onlyPath" aria-pressed="false">Только путь</button>
+        <label class="chip-btn"><input type="checkbox" id="edgeLbl"> <span data-i18n="edgeLbl">подписи связей</span></label>
+        <button class="chip-btn" id="fitBtn" data-i18n="fit">По центру</button>
+        <button class="chip-btn" id="onlyPath" aria-pressed="false" data-i18n="onlyPath">Только путь</button>
       </div>
 
-      <button class="btn btn-ghost reopen hidden" id="reopenBtn">Новый разбор</button>
+      <button class="btn btn-ghost reopen hidden" id="reopenBtn" data-i18n="reopen">Новый разбор</button>
 
       <div id="graph" role="img" aria-label="Граф знаний. Пока пуст: вставь текст и задай вопрос."></div>
 
       <div class="stage-empty" id="stageEmpty">
-        <div class="big">Здесь появится граф знаний</div>
-        <div class="sm">Вставь научный текст и задай вопрос — Lumina разложит текст на понятия, методы и связи, а потом подсветит путь, по которому пришёл ответ.</div>
+        <div class="big" data-i18n="emptyBig">Здесь появится граф знаний</div>
+        <div class="sm" data-i18n="emptySm">Вставь научный текст и задай вопрос — Lumina разложит текст на понятия, методы и связи, а потом подсветит путь, по которому пришёл ответ.</div>
       </div>
 
       <div class="legend hidden" id="legend">
-        <div class="i"><span class="sw" style="background:var(--concept)"></span>концепция</div>
-        <div class="i"><span class="sw" style="background:var(--method)"></span>метод</div>
-        <div class="i"><span class="sw" style="background:var(--person)"></span>персона</div>
-        <div class="i"><span class="sw" style="background:var(--term)"></span>термин</div>
-        <div class="i"><span class="ring"></span>путь к ответу</div>
+        <div class="i"><span class="sw" style="background:var(--concept)"></span><span data-i18n="lgConcept">концепция</span></div>
+        <div class="i"><span class="sw" style="background:var(--method)"></span><span data-i18n="lgMethod">метод</span></div>
+        <div class="i"><span class="sw" style="background:var(--person)"></span><span data-i18n="lgPerson">персона</span></div>
+        <div class="i"><span class="sw" style="background:var(--term)"></span><span data-i18n="lgTerm">термин</span></div>
+        <div class="i"><span class="ring"></span><span data-i18n="lgPath">путь к ответу</span></div>
       </div>
 
       <div class="inspector hidden" id="inspector"></div>
     </div>
 
     <!-- САЙДБАР РЕЗУЛЬТАТА -->
-    <aside class="side" id="side" aria-label="Результат разбора" aria-live="polite">
+    <aside class="side" id="side" aria-label="Результат разбора" aria-live="polite" data-i18n-attr="aria-label:sideAria">
       <div class="card" style="border-style:dashed;text-align:center;color:var(--faint)">
-        <div style="font-size:13px;line-height:1.55">Ответ, ключевые факты, путь рассуждения и структурная схема появятся здесь после разбора.</div>
+        <div style="font-size:13px;line-height:1.55" data-i18n="sidePlaceholder">Ответ, ключевые факты, путь рассуждения и структурная схема появятся здесь после разбора.</div>
       </div>
     </aside>
   </main>
@@ -394,24 +402,24 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:2px solid var(--gl
 
 <!-- КОМПОЗЕР -->
 <div class="composer-wrap" id="composerWrap">
-  <div class="composer" id="composer" role="region" aria-label="Форма разбора текста">
-    <div class="ttl">Разобрать текст</div>
-    <div class="sub">Вставь фрагмент учебника, статьи или конспекта и спроси то, что хочешь понять.</div>
+  <div class="composer" id="composer" role="region" aria-label="Форма разбора текста" data-i18n-attr="aria-label:formAria">
+    <div class="ttl" data-i18n="formTtl">Разобрать текст</div>
+    <div class="sub" data-i18n="formSub">Вставь фрагмент учебника, статьи или конспекта и спроси то, что хочешь понять.</div>
     <div class="field">
-      <label for="textIn">Научный текст</label>
-      <textarea id="textIn" placeholder="Вставь сюда абзацы научного текста…"></textarea>
+      <label for="textIn" data-i18n="lblText">Научный текст</label>
+      <textarea id="textIn" placeholder="Вставь сюда абзацы научного текста…" data-i18n-attr="placeholder:phText"></textarea>
     </div>
     <div class="field">
-      <label for="queryIn">Вопрос</label>
-      <input type="text" id="queryIn" placeholder="Например: почему образуется ионная связь?" />
+      <label for="queryIn" data-i18n="lblQuery">Вопрос</label>
+      <input type="text" id="queryIn" placeholder="Например: почему образуется ионная связь?" data-i18n-attr="placeholder:phQuery" />
     </div>
     <div class="actions">
-      <button class="btn btn-primary" id="runBtn">Разобрать</button>
-      <button class="btn btn-ghost" id="demoBtn">Показать на примере</button>
-      <button class="btn btn-ghost hidden" id="closeComposer">Отмена</button>
+      <button class="btn btn-primary" id="runBtn" data-i18n="run">Разобрать</button>
+      <button class="btn btn-ghost" id="demoBtn" data-i18n="showExample">Показать на примере</button>
+      <button class="btn btn-ghost hidden" id="closeComposer" data-i18n="cancel">Отмена</button>
     </div>
     <div class="hintrow">
-      Эндпоинт бэкенда: <code id="apiLabel"></code> · <button id="editApi" type="button" style="color:var(--accent-2);text-decoration:underline">изменить</button>
+      <span data-i18n="apiLbl">Эндпоинт бэкенда:</span> <code id="apiLabel"></code> · <button id="editApi" type="button" style="color:var(--accent-2);text-decoration:underline" data-i18n="apiEdit">изменить</button>
     </div>
   </div>
 </div>
@@ -427,6 +435,130 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:2px solid var(--gl
  * ========================================================================== */
 const LOCAL_HOSTS = ['localhost','127.0.0.1',''];
 let API_URL = (LOCAL_HOSTS.includes(location.hostname) ? 'http://localhost:8000' : 'https://lum-api.onrender.com') + '/api/analyze';
+</script>
+
+<!-- ── язык интерфейса: русский по умолчанию, английский по кнопке ──────── -->
+<script>
+const LUM_I18N=(function(){
+  const RU={
+    stWords:'слов', stChunks:'чанков', stNodes:'узлов', stEdges:'связей', intent:'намерение',
+    type_concept:'концепция', type_method:'метод', type_person:'персона', type_term:'термин', type_argument:'аргумент', type_conclusion:'вывод',
+    graphEmpty:'Граф знаний. Пока пуст: вставь текст и задай вопрос.',
+    graphAria:'Граф знаний: {n} узлов и {e} связей. Подробности в списке справа: путь к ответу и структурная схема.',
+    ans:'Ответ', pathH:'Путь к ответу',
+    intentNote:'Вопрос распознан как <b>«{t}»</b> — узлы такого типа получили буст при поиске.',
+    schemaH:'Структурная схема', schemaBadH:'Схема', schemaBad:'Модель вернула схему в неразобранном виде.',
+    inspClose:'Закрыть описание узла', noDesc:'Описание не извлечено.', mentions:'упоминаний: {n}', inPath:' · в пути к ответу', inspAria:'Описание узла: {n}',
+    step1:'Режу текст на чанки', step2:'Извлекаю сущности и связи', step3:'Строю граф и векторы',
+    step4:'Собираю глобальную память', step5:'Векторный поиск top-k', step6:'Генерирую ответ и схему',
+    loadTtl:'Разбираю текст…', loadNote:'Бэкенд делает несколько вызовов языковой модели — это занимает 20–60 секунд.',
+    errTtl:'Не получилось разобрать', errBack:'← Изменить запрос', errDemo:'Показать пример',
+    shortText:'Добавь побольше текста для разбора (хотя бы пару абзацев).', noQuery:'Впиши вопрос.',
+    notJson:'Сервер вернул не-JSON ответ (код {c}).', serverErr:'Ошибка сервера {c}',
+    noGraph:'В ответе нет графа — проверь формат эндпоинта.',
+    netErr:'Не удалось достучаться до бэкенда ({u}). Проверь URL/маршрут и CORS (ALLOWED_ORIGINS), либо посмотри демо.',
+    promptApi:'URL эндпоинта бэкенда (POST {text, query}):',
+    visFail:'Не загрузилась библиотека графа <b>vis-network</b>.<br>Проверь интернет или подключи её локально.',
+    langBtn:'EN', langAria:'Switch to English'
+  };
+  const EN={
+    title:'Lumina — a knowledge graph from a scientific text',
+    metaDesc:'Lumina turns a long scientific text into a knowledge graph and answers questions, lighting up the path of reasoning.',
+    ogDesc:'Paste paragraphs from a textbook or an article, ask a question, and see a graph of concepts and the path of reasoning to the answer.',
+    twDesc:'The text becomes a graph of concepts, and the answer lights up the path of reasoning.',
+    ogLocale:'en_US',
+    skip:'Skip to the analysis form', introSkip:'To the form',
+    h1:'A long chapter, and you need to get it <em>by tonight</em>. See how the ideas connect.',
+    lead:'Paste text from a textbook or an article and ask a question. Lumina splits it into concepts and relations, draws a graph and lights up the chain that leads to the answer.',
+    showExample:'Show an example', ownText:'Analyse my own text',
+    introNote:'The example needs no server request and costs nothing.',
+    dmTitle:'How Lumina works',
+    dmDesc:'Text lines on the left, a graph of concepts growing out of them on the right. The chain from electronegativity through electron and ion to ionic bond lights up and gives the answer.',
+    dmN1:'electronegativity', dmN2:'electron', dmN3:'ion', dmN4:'ionic bond', dmN5:'atom', dmN7:'crystal',
+    dmAns:'Answer: electrons move to the more electronegative atom.',
+    dmCap:'Diagram on a chemistry study example, not a screenshot of a real run.',
+    howH:'How it works',
+    st1:'<b>The text is cut into pieces</b>The model finds concepts, methods, people and terms in every piece and how they are connected.',
+    st2:'<b>The concepts form a graph</b>View it as a tree or a web of links, click the nodes and read what the text says about them.',
+    st3:'<b>The question lights up a path</b>Lumina finds the closest nodes by meaning and shows which of them the answer came through. The graph can be saved as PNG or sent as a link.',
+    limH:'Worth knowing in advance',
+    limSizeT:'Size', limSizeD:'up to 600,000 characters of text or a PDF up to 15 MB.',
+    limRateT:'Rate', limRateD:'6 analyses per 10 minutes from one address, so there is enough for everyone.',
+    limAccT:'Accuracy', limAccD:'the graph is built by a language model, so it can miss a link or add a wrong one. Check against the text, it is in the node hints.',
+    limPrivT:'Privacy', limPrivD:'the history of recent sources is stored only in your browser.',
+    foot:'A student project by the Lumina team. The backend and this screen were built by <a href="https://github.com/hassimx/lumina" style="color:var(--glow)" rel="noopener">Alyona</a>.',
+    tagline:'A knowledge graph from a long scientific text. Ask, and see the path to the answer.',
+    statsAria:'Text summary', viewAria:'Graph view', modeTree:'Tree', modeWeb:'Links', edgeLbl:'edge labels',
+    fit:'Fit view', onlyPath:'Path only', reopen:'New analysis',
+    emptyBig:'The knowledge graph will appear here',
+    emptySm:'Paste a scientific text and ask a question. Lumina splits the text into concepts, methods and links, then lights up the path the answer took.',
+    lgConcept:'concept', lgMethod:'method', lgPerson:'person', lgTerm:'term', lgPath:'path to the answer',
+    sideAria:'Analysis result',
+    sidePlaceholder:'The answer, key facts, the path of reasoning and the structural scheme will appear here after the analysis.',
+    formAria:'Text analysis form', formTtl:'Analyse a text',
+    formSub:'Paste a piece of a textbook, an article or your notes and ask what you want to understand.',
+    lblText:'Scientific text', phText:'Paste paragraphs of a scientific text here…',
+    lblQuery:'Question', phQuery:'For example: why does an ionic bond form?',
+    run:'Analyse', cancel:'Cancel', apiLbl:'Backend endpoint:', apiEdit:'change',
+    stWords:'words', stChunks:'chunks', stNodes:'nodes', stEdges:'links', intent:'intent',
+    type_concept:'concept', type_method:'method', type_person:'person', type_term:'term', type_argument:'argument', type_conclusion:'conclusion',
+    graphEmpty:'Knowledge graph. Empty for now: paste a text and ask a question.',
+    graphAria:'Knowledge graph: {n} nodes and {e} links. Details are in the list on the right: the path to the answer and the structural scheme.',
+    ans:'Answer', pathH:'Path to the answer',
+    intentNote:'The question was read as <b>“{t}”</b>: nodes of this type got a boost in the search.',
+    schemaH:'Structural scheme', schemaBadH:'Scheme', schemaBad:'The model returned the scheme in an unparsed form.',
+    inspClose:'Close node description', noDesc:'No description extracted.', mentions:'mentions: {n}', inPath:' · on the path to the answer', inspAria:'Node description: {n}',
+    step1:'Splitting the text into chunks', step2:'Extracting entities and relations', step3:'Building the graph and vectors',
+    step4:'Writing the global memory', step5:'Vector search, top-k', step6:'Generating the answer and scheme',
+    loadTtl:'Analysing the text…', loadNote:'The backend makes several language model calls, which takes 20–60 seconds.',
+    errTtl:'Could not analyse it', errBack:'← Edit the request', errDemo:'Show the example',
+    shortText:'Add more text to analyse (at least a couple of paragraphs).', noQuery:'Type a question.',
+    notJson:'The server returned a non-JSON reply (code {c}).', serverErr:'Server error {c}',
+    noGraph:'The reply has no graph: check the endpoint format.',
+    netErr:'Could not reach the backend ({u}). Check the URL/route and CORS (ALLOWED_ORIGINS), or try the example.',
+    promptApi:'Backend endpoint URL (POST {text, query}):',
+    visFail:'The graph library <b>vis-network</b> did not load.<br>Check your connection or serve it locally.',
+    langBtn:'RU', langAria:'Переключить на русский'
+  };
+  const KEY='lumina_lang';
+  let lang='ru'; const subs=[]; let stash=new WeakMap();
+  try{ const s=localStorage.getItem(KEY); if(s==='en'||s==='ru') lang=s; else if(/^(en|ja|zh|ko|de|fr|es|it|pt)/i.test(navigator.language||'')) lang='en'; }catch(e){}
+  function t(k,v){
+    let s=(lang==='en'?EN:RU)[k]; if(s==null) s=RU[k]; if(s==null) return k;
+    return v? s.replace(/\{(\w+)\}/g,(m,x)=>v[x]!=null?v[x]:m) : s;
+  }
+  function original(node){
+    let o=stash.get(node);
+    if(!o){
+      o={text:node.textContent, html:node.innerHTML, attrs:{}};
+      (node.getAttribute('data-i18n-attr')||'').split(',').forEach(p=>{ const a=p.split(':')[0].trim(); if(a) o.attrs[a]=node.getAttribute(a); });
+      stash.set(node,o);
+    }
+    return o;
+  }
+  function apply(){
+    document.documentElement.lang=lang;
+    document.querySelectorAll('[data-i18n],[data-i18n-html],[data-i18n-attr]').forEach(node=>{
+      const o=original(node);
+      const k=node.getAttribute('data-i18n'), kh=node.getAttribute('data-i18n-html');
+      if(k) node.textContent = lang==='en' ? t(k) : o.text;
+      if(kh) node.innerHTML = lang==='en' ? t(kh) : o.html;
+      (node.getAttribute('data-i18n-attr')||'').split(',').forEach(p=>{
+        const [a,key]=p.split(':').map(x=>x.trim()); if(!a||!key) return;
+        node.setAttribute(a, lang==='en' ? t(key) : o.attrs[a]);
+      });
+    });
+    document.querySelectorAll('[data-langbtn]').forEach(b=>{ b.textContent=t('langBtn'); b.setAttribute('aria-label',t('langAria')); b.setAttribute('lang',lang==='en'?'ru':'en'); });
+    subs.forEach(f=>{ try{ f(lang); }catch(e){ console.error(e); } });
+  }
+  function set(l){
+    if(l!==lang){ lang=l; try{ localStorage.setItem(KEY,l); }catch(e){} }
+    apply();
+  }
+  document.addEventListener('click',e=>{ if(e.target.closest('[data-langbtn]')) set(lang==='en'?'ru':'en'); });
+  return { t, lang:()=>lang, set, apply, onChange:f=>subs.push(f) };
+})();
+LUM_I18N.apply();
 </script>
 
 <!-- ── движок графа ─────────────────────────────────────────────────────── -->
@@ -462,7 +594,7 @@ const TYPE = { concept:'--concept', method:'--method', person:'--person', term:'
     const nodes=graph.nodes.map(n=>{
       const base=colorFor(n.type), lit=!!n.in_answer, G=glow();
       return { id:n.id, label:clip(n.name,40), level:lvl.get(n.id)||0,
-        title:`${n.name} · ${n.type} · упоминаний: ${n.mentions!=null?n.mentions:'—'}`,
+        title:`${n.name} · ${n.type} · ${LUM_I18N.t('mentions',{n:n.mentions!=null?n.mentions:'—'})}`,
         shape:'box', shapeProperties:{borderRadius:9},
         color:{ background:lit?base:DIM_BG, border:lit?G:base,
                 highlight:{background:base,border:G}, hover:{background:base,border:G} },
@@ -505,7 +637,7 @@ const TYPE = { concept:'--concept', method:'--method', person:'--person', term:'
 function applyLbl(){ if(!eDS)return; eDS.update(eDS.get().map(e=>({id:e.id,label:showLbl?clip(e._label,22):undefined}))); }
     function build(){
       if(typeof vis==='undefined'){
-        container.innerHTML='<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#8B8AA6;font:14px Inter,sans-serif;padding:24px">Не загрузилась библиотека графа <b>vis-network</b>.<br>Проверь интернет или подключи её локально.</div>';
+        container.innerHTML='<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#8B8AA6;font:14px Inter,sans-serif;padding:24px">'+LUM_I18N.t('visFail')+'</div>';
         return;
       }
       const g = pathOnly ? filterPath(full) : full;
@@ -554,7 +686,10 @@ const el={ composerWrap:$('#composerWrap'), composer:$('#composer'), textIn:$('#
 const __missing=Object.keys(el).filter(k=>!el[k]);
 if(__missing.length) console.error('Lumina: не найдены элементы разметки →', __missing.join(', '));
 
-const TYPE_RU={concept:'концепция',method:'метод',person:'персона',term:'термин',argument:'аргумент',conclusion:'вывод'};
+const t=LUM_I18N.t;
+// имена типов узлов берём из словаря текущего языка; неизвестный тип остаётся как есть
+const TYPE_RU=new Proxy({},{get:(_,k)=>{ const key='type_'+String(k), s=t(key); return s===key?undefined:s; }});
+let lastRes=null, lastIsDemo=false;
 function typeColor(t){ return LuminaGraph.colorFor(t); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
@@ -575,20 +710,24 @@ function renderResult(res){
 classList.remove('hidden');
   el.reopenBtn.classList.remove('hidden');
 
+  lastRes=res; lastIsDemo=(res===DEMO||res===DEMO_EN);
   graph.render(res.graph || {nodes:[],edges:[]});
-  const g=res.graph||{}, nN=(g.nodes||[]).length, nE=(g.edges||[]).length;
-  $('#graph').setAttribute('aria-label','Граф знаний: '+nN+' узлов и '+nE+' связей. Подробности в списке справа: путь к ответу и структурная схема.');
+  refreshAria();
   renderStats(res.stats, res.explanation);
   renderSide(res);
+}
+function refreshAria(){
+  const g=(lastRes&&lastRes.graph)||null;
+  $('#graph').setAttribute('aria-label', g ? t('graphAria',{n:(g.nodes||[]).length, e:(g.edges||[]).length}) : t('graphEmpty'));
 }
 
 function renderStats(st, ex){
   if(!st){ el.stats.innerHTML=''; return; }
   const bits=[
-    ['слов', st.words],['чанков', st.chunks],['узлов', st.nodes],
-    ['связей', st.edges],['top-k', st.top_k],
+    [t('stWords'), st.words],[t('stChunks'), st.chunks],[t('stNodes'), st.nodes],
+    [t('stEdges'), st.edges],['top-k', st.top_k],
   ].map(([k,v])=>`<span class="pill">${k} <b>${v}</b></span>`);
-  if(ex && ex.query_intent) bits.push(`<span class="pill">намерение <b>${esc(TYPE_RU[ex.query_intent]||ex.query_intent)}</b></span>`);
+  if(ex && ex.query_intent) bits.push(`<span class="pill">${t('intent')} <b>${esc(TYPE_RU[ex.query_intent]||ex.query_intent)}</b></span>`);
   el.stats.innerHTML=bits.join('');
 }
 
@@ -597,7 +736,7 @@ function renderSide(res){
   let html='';
 
   // Ответ
-  html+=`<div class="card"><h3><span class="dot"></span>Ответ</h3>
+  html+=`<div class="card"><h3><span class="dot"></span>${t('ans')}</h3>
     <div class="answer-lead">${esc(a.answer||'—')}</div>
     ${a.summary?`<div class="answer-summary">${esc(a.summary)}</div>`:''}
     ${(a.key_points&&a.key_points.length)?`<ul class="kp">${a.key_points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}
@@ -605,8 +744,8 @@ function renderSide(res){
 
   // Путь рассуждения
   if(ex.path_nodes && ex.path_nodes.length){
-    html+=`<div class="card"><h3><span class="dot"></span>Путь к ответу</h3>`;
-    if(ex.query_intent) html+=`<div class="intent">Вопрос распознан как <b>«${esc(TYPE_RU[ex.query_intent]||ex.query_intent)}»</b> — узлы такого типа получили буст при поиске.</div>`;
+    html+=`<div class="card"><h3><span class="dot"></span>${t('pathH')}</h3>`;
+    if(ex.query_intent) html+=`<div class="intent">${t('intentNote',{t:esc(TYPE_RU[ex.query_intent]||ex.query_intent)})}</div>`;
     html+=`<div class="path">`+ ex.path_nodes.map((n,i)=>{
       const c=typeColor(n.type);
       return `<button class="node" data-focus="${esc(n.id)}">
@@ -620,14 +759,14 @@ function renderSide(res){
 
   // Структурная схема
   if(schema.length && !(schema.length===1 && schema[0].type==='error')){
-    html+=`<div class="card"><h3><span class="dot"></span>Структурная схема</h3><div class="schema">`+
+    html+=`<div class="card"><h3><span class="dot"></span>${t('schemaH')}</h3><div class="schema">`+
       schema.map(s=>`<div class="row">
         <div><span class="t">${esc(s.title||'—')}</span><span class="badge">${esc(TYPE_RU[s.type]||s.type||'')}</span></div>
         ${s.description?`<div class="d">${esc(s.description)}</div>`:''}
         ${(s.connections&&s.connections.length)?`<div class="conn">↝ ${esc(s.connections.join(', '))}</div>`:''}
       </div>`).join('')+`</div></div>`;
   } else if(schema.length===1 && schema[0].type==='error'){
-    html+=`<div class="card"><h3><span class="dot"></span>Схема</h3><div style="font-size:12.5px;color:var(--warn)">Модель вернула схему в неразобранном виде.</div></div>`;
+    html+=`<div class="card"><h3><span class="dot"></span>${t('schemaBadH')}</h3><div style="font-size:12.5px;color:var(--warn)">${t('schemaBad')}</div></div>`;
   }
 
   el.side.innerHTML=html;
@@ -636,21 +775,18 @@ function renderSide(res){
 
 function showInspector(n){
   const c=typeColor(n.type);
-  el.inspector.innerHTML=`<button class="x" id="inspX" type="button" aria-label="Закрыть описание узла">×</button>
+  el.inspector.innerHTML=`<button class="x" id="inspX" type="button" aria-label="${t('inspClose')}">×</button>
     <span class="type" style="background:${c}22;color:${c}">${esc(TYPE_RU[n.type]||n.type)}</span>
     <h4>${esc(n.name)}</h4>
-    <p>${esc(n.description||'Описание не извлечено.')}</p>
-    <div class="meta">упоминаний: ${n.mentions!=null?n.mentions:'—'}${n.in_answer?' · в пути к ответу':''}</div>`;
+    <p>${esc(n.description||t('noDesc'))}</p>
+    <div class="meta">${t('mentions',{n:n.mentions!=null?n.mentions:'—'})}${n.in_answer?t('inPath'):''}</div>`;
   el.inspector.classList.remove('hidden');
-  el.inspector.setAttribute('role','region'); el.inspector.setAttribute('aria-label','Описание узла: '+n.name);
+  el.inspector.setAttribute('role','region'); el.inspector.setAttribute('aria-label',t('inspAria',{n:n.name}));
   $('#inspX').addEventListener('click',()=>el.inspector.classList.add('hidden'));
 }
 
 /* ---------- загрузка (этапы пайплайна) ---------- */
-const STEPS=[
-  ['Режу текст на чанки','1'],['Извлекаю сущности и связи','2'],['Строю граф и векторы','3'],
-  ['Собираю глобальную память','4'],['Векторный поиск top-k','5'],['Генерирую ответ и схему','6'],
-];
+const STEPS=()=>[1,2,3,4,5,6].map(i=>[t('step'+i),String(i)]);
 let stepTimer=null;
 function showLoader(){
   el.composerWrap.classList.remove('hidden');
@@ -660,12 +796,12 @@ function showLoader(){
   box.classList.remove('hidden');
   box.
 
-innerHTML=`<div class="orb"></div><div class="ttl">Разбираю текст…</div>
-    <div class="steps">${STEPS.map((s,i)=>`<div class="step" data-i="${i}"><span class="mk">${s[1]}</span>${s[0]}</div>`).join('')}</div>
-    <div class="note">Бэкенд делает несколько вызовов Gemini — это занимает 20–60 секунд.</div>`;
+innerHTML=`<div class="orb"></div><div class="ttl">${t('loadTtl')}</div>
+    <div class="steps">${STEPS().map((s,i)=>`<div class="step" data-i="${i}"><span class="mk">${s[1]}</span>${s[0]}</div>`).join('')}</div>
+    <div class="note">${t('loadNote')}</div>`;
   let i=0; const marks=[...box.querySelectorAll('.step')];
   const tick=()=>{ marks.forEach((m,k)=>{ m.classList.toggle('active',k===i); m.classList.toggle('done',k<i); });
-    i=Math.min(i+1,STEPS.length-1); };
+    i=Math.min(i+1,5); };
   tick(); stepTimer=setInterval(tick, 4200);
 }
 function hideLoaderShellOnly(){ clearTimeout(stepTimer); clearInterval(stepTimer); const b=$('#loaderBox'); if(b)b.classList.add('hidden'); }
@@ -676,11 +812,11 @@ function showError(msg){
   let box=$('#errBox');
   if(!box){ box=document.createElement('div'); box.id='errBox'; box.className='errbox'; box.setAttribute('role','alert'); el.composerWrap.appendChild(box); }
   box.classList.remove('hidden');
-  box.innerHTML=`<div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></div><h4>Не получилось разобрать</h4>
+  box.innerHTML=`<div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></div><h4>${t('errTtl')}</h4>
     <p>${esc(msg)}</p>
     <div class="actions">
-      <button class="btn btn-ghost" id="errBack">← Изменить запрос</button>
-      <button class="btn btn-primary" id="errDemo">Показать пример</button>
+      <button class="btn btn-ghost" id="errBack">${t('errBack')}</button>
+      <button class="btn btn-primary" id="errDemo">${t('errDemo')}</button>
     </div>`;
   $('#errBack').addEventListener('click',()=>{ box.classList.add('hidden'); el.composer.classList.remove('hidden'); el.textIn.focus(); });
   $('#errBack').focus();
@@ -690,19 +826,19 @@ function showError(msg){
 /* ---------- запуск разбора ---------- */
 async function runAnalyze(){
   const text=el.textIn.value.trim(), query=el.queryIn.value.trim();
-  if(text.length<40){ toast('Добавь побольше текста для разбора (хотя бы пару абзацев).'); return; }
-  if(!query){ toast('Впиши вопрос.'); return; }
+  if(text.length<40){ toast(t('shortText')); return; }
+  if(!query){ toast(t('noQuery')); return; }
   showLoader();
   try{
     const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,query})});
     const raw=await r.text();
-    let data; try{ data=JSON.parse(raw); }catch{ throw new Error('Сервер вернул не-JSON ответ (код '+r.status+').'); }
-    if(!r.ok){ throw new Error(data.detail||data.error||('Ошибка сервера '+r.status)); }
-    if(!data.graph){ throw new Error('В ответе нет графа — проверь формат эндпоинта.'); }
+    let data; try{ data=JSON.parse(raw); }catch{ throw new Error(t('notJson',{c:r.status})); }
+    if(!r.ok){ throw new Error(data.detail||data.error||t('serverErr',{c:r.status})); }
+    if(!data.graph){ throw new Error(t('noGraph')); }
     finishOK(data);
   }catch(err){
     const m=/Failed to fetch|NetworkError|CORS/i.test(err.message)
-      ? 'Не удалось достучаться до бэкенда ('+API_URL+'). Проверь URL/маршрут и CORS (ALLOWED_ORIGINS), либо посмотри демо.'
+      ? t('netErr',{u:API_URL})
       : err.message;
     showError(m);
   }
@@ -716,10 +852,12 @@ function finishOK(data){
 }
 
 /* ---------- демо (без бэкенда) ---------- */
+function pickDemo(){ return LUM_I18N.lang()==='en' ? {text:DEMO_EN_TEXT,data:DEMO_EN} : {text:DEMO_TEXT,data:DEMO}; }
 function runDemo(){
-  el.textIn.value=DEMO_TEXT; el.queryIn.value=DEMO.query;
+  const d=pickDemo();
+  el.textIn.value=d.text; el.queryIn.value=d.data.query;
   showLoader();
-  setTimeout(()=>finishOK(DEMO), 2600);   // короткая имитация прогона
+  setTimeout(()=>finishOK(d.data), 2600);   // короткая имитация прогона
 }
 
 /* ---------- события ---------- */
@@ -733,8 +871,21 @@ document.addEventListener('keydown',e=>{
   if(!el.inspector.classList.contains('hidden')){ el.inspector.classList.add('hidden'); return; }
   if(!el.composerWrap.classList.contains('hidden') && !el.closeComposer.classList.contains('hidden')) el.composerWrap.classList.add('hidden');
 });
-el.editApi.addEventListener('click',()=>{ const u=prompt('URL эндпоинта бэкенда (POST {text, query}):',API_URL); if(u){ API_URL=u.trim(); el.apiLabel.textContent=API_URL; } });
+el.editApi.addEventListener('click',()=>{ const u=prompt(t('promptApi'),API_URL); if(u){ API_URL=u.trim(); el.apiLabel.textContent=API_URL; } });
 el.apiLabel.textContent=API_URL;
+
+/* ---------- смена языка: перерисовать то, что собрано скриптом ---------- */
+LUM_I18N.onChange(()=>{
+  // пример хранится на двух языках: если на экране он, меняем и граф
+  if(lastRes && lastIsDemo){
+    const oldText=(LUM_I18N.lang()==='en')?DEMO_TEXT:DEMO_EN_TEXT, d=pickDemo();
+    if(el.textIn.value===oldText){ el.textIn.value=d.text; el.queryIn.value=d.data.query; }
+    renderResult(d.data);
+  } else if(lastRes){ refreshAria(); renderStats(lastRes.stats, lastRes.explanation); renderSide(lastRes); }
+  else refreshAria();
+  el.apiLabel.textContent=API_URL;
+});
+refreshAria();
 
 el.modeSeg.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return;
   [...el.modeSeg.children].forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b?'true':'false'); }); graph.setMode(b.dataset.mode); });
@@ -820,6 +971,80 @@ const DEMO={
   },
   stats:{words:96,chunks:1,nodes:13,edges:15,top_k:3}
 };
+DEMO.stats.words = DEMO_TEXT.trim().split(/\s+/).length;   // число слов считаем по самому тексту примера
+
+/* тот же пример по-английски: переключатель языка подменяет его целиком */
+const DEMO_EN_TEXT="Chemical bonds arise from the redistribution of electrons between atoms. "+
+"When the difference in electronegativity is large, an electron passes almost completely from one atom to another — "+
+"this is how an ionic bond forms: the donor atom becomes a cation, the acceptor atom becomes an anion, and they attract each other. "+
+"A classic example is sodium chloride, NaCl. When the electronegativity difference is small, the atoms share a common "+
+"electron pair — this is a covalent bond. The electronegativity scale was proposed by Linus Pauling. "+
+"Mendeleev's periodic law explains how electronegativity changes across the table.";
+
+const DEMO_EN={
+  query:"Why does an ionic bond form between sodium and chlorine?",
+  answer:{
+    answer:"Because chlorine is much more electronegative than sodium: sodium gives up an electron and becomes a cation, chlorine takes it and becomes an anion, and the opposite charges attract each other. That attraction is the ionic bond.",
+    summary:"A large electronegativity difference turns the sharing of electrons into a complete transfer, so instead of a shared pair we get ions held together by electrostatics in an NaCl crystal.",
+    key_points:[
+      "An ionic bond forms when the electronegativity difference is large.",
+      "Sodium gives up an electron (cation), chlorine takes it (anion).",
+      "The Na⁺ and Cl⁻ ions line up into the NaCl crystal lattice."
+    ]
+  },
+  schema:[
+    {type:"concept",title:"Chemical bond",description:"Redistribution of electrons between atoms.",connections:["Ionic bond","Covalent bond","Electronegativity"]},
+    {type:"concept",title:"Ionic bond",description:"Complete transfer of an electron and attraction between ions.",connections:["Cation","Anion","NaCl"]},
+    {type:"term",title:"Electronegativity",description:"The ability of an atom to attract electrons.",connections:["Ionic bond","Linus Pauling"]},
+    {type:"concept",title:"Covalent bond",description:"A shared electron pair when the difference is small.",connections:["Chemical bond"]},
+    {type:"conclusion",title:"NaCl crystal",description:"Na⁺ and Cl⁻ ions form a lattice.",connections:["Ionic bond"]}
+  ],
+  graph:{
+    nodes:[
+      {id:"bond",name:"Chemical bond",type:"concept",description:"Interaction of atoms through the redistribution of electrons.",mentions:14,in_answer:true},
+      {id:"ion",name:"Ionic bond",type:"concept",description:"Attraction between oppositely charged ions.",mentions:9,in_answer:true},
+      {id:"cov",name:"Covalent bond",type:"concept",description:"A shared electron pair between atoms.",mentions:6,in_answer:false},
+      {id:"met",name:"Metallic bond",type:"concept",description:"An electron gas between metal cations.",mentions:4,in_answer:false},
+      {id:"eneg",name:"Electronegativity",type:"term",description:"The ability of an atom to attract electrons.",mentions:7,in_answer:true},
+      {id:"period",name:"Periodic law",type:"concept",description:"The properties of elements depend on the charge of the nucleus.",mentions:5,in_answer:false},
+      {id:"cation",name:"Cation",type:"term",description:"A positively charged ion.",mentions:4,in_answer:true},
+      {id:"anion",name:"Anion",type:"term",description:"A negatively charged ion.",mentions:4,in_answer:true},
+      {id:"lattice",name:"Crystal lattice",type:"term",description:"An ordered arrangement of particles.",mentions:3,in_answer:false},
+      {id:"pauling",name:"Linus Pauling",type:"person",description:"Introduced the electronegativity scale.",mentions:3,in_answer:true},
+      {id:"mendel",name:"D. I. Mendeleev",type:"person",description:"Author of the periodic table.",mentions:3,in_answer:false},
+      {id:"nacl",name:"NaCl",type:"term",description:"Sodium chloride, a classic ionic crystal.",mentions:5,in_answer:true},
+      {id:"octet",name:"Octet rule",type:"term",description:"The tendency to have 8 electrons in the outer shell.",mentions:3,in_answer:false}
+    ],
+    edges:[
+      {from:"bond",to:"ion",label:"type of",in_answer:true},
+      {from:"bond",to:"cov",label:"type of",in_answer:false},
+      {from:"bond",to:"met",label:"type of",in_answer:false},
+      {from:"bond",to:"eneg",label:"determined by",in_answer:true},
+      {from:"bond",to:"octet",label:"obeys",in_answer:false},
+      {from:"eneg",to:"ion",label:"large Δ →",in_answer:true},
+      {from:"eneg",to:"cov",label:"small Δ →",in_answer:false},
+      {from:"eneg",to:"pauling",label:"scale",in_answer:true},
+      {from:"ion",to:"cation",label:"forms",in_answer:true},
+      {from:"ion",to:"anion",label:"forms",in_answer:true},
+      {from:"ion",to:"lattice",label:"builds",in_answer:false},
+      {from:"ion",to:"nacl",label:"example",in_answer:true},
+      {from:"period",to:"eneg",label:"explains",in_answer:false},
+      {from:"period",to:"mendel",label:"found by",in_answer:false},
+      {from:"lattice",to:"nacl",label:"in",in_answer:false}
+    ]
+  },
+  explanation:{
+    query_intent:"concept",
+    path_nodes:[
+      {id:"ion",name:"Ionic bond",type:"concept",similarity:0.71,type_matched:true},
+      {id:"eneg",name:"Electronegativity",type:"term",similarity:0.64,type_matched:false},
+      {id:"nacl",name:"NaCl",type:"term",similarity:0.58,type_matched:false}
+    ],
+    path_edges:[]
+  },
+  stats:{words:0,chunks:1,nodes:13,edges:15,top_k:3}
+};
+DEMO_EN.stats.words = DEMO_EN_TEXT.trim().split(/\s+/).length;
 </script>
 
 <script>

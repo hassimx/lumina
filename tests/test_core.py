@@ -125,3 +125,20 @@ def test_call_without_key_raises_pipeline_error(monkeypatch):
     monkeypatch.setattr(core, "API_KEY", "")
     with pytest.raises(core.PipelineError):
         core.call_llm("sys", "user")
+
+
+def test_answer_language_follows_the_question():
+    assert core.answer_language("Почему образуется ионная связь?") == "ru"
+    assert core.answer_language("Why does an ionic bond form?") == "en"
+    assert core.answer_language("Why NaCl, почему так?") == "ru"
+    assert core.answer_language("12345 ?") == "ru"  # nothing to detect: keep the old default
+
+
+def test_answer_prompts_carry_the_language_note(monkeypatch):
+    seen = []
+    monkeypatch.setattr(core, "call_llm", lambda system, user, model=None, **kw: seen.append(system) or "{}")
+    node = [{"name": "ion", "type": "term", "description": "d"}]
+    core.step6_generate_answer("memory", node, "What is an ion?")
+    core.step6_generate_answer("memory", node, "Что такое ион?")
+    assert "in English" in seen[0]
+    assert "на русском" in seen[1]

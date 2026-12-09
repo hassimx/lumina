@@ -305,6 +305,21 @@ def detect_query_intent(query: str) -> str | None:
     return None
 
 
+def answer_language(query: str) -> str:
+    """Язык ответа по вопросу: 'ru', если в нём заметная доля кириллицы, иначе 'en'."""
+    letters = [c for c in query if c.isalpha()]
+    if not letters:
+        return "ru"
+    cyr = sum(1 for c in letters if "а" <= c.lower() <= "я" or c.lower() == "ё")
+    return "ru" if cyr / len(letters) >= 0.3 else "en"
+
+
+_LANG_NOTE = {
+    "ru": "Пиши все значения на русском языке.",
+    "en": "Write all values in English, even though these instructions are in Russian.",
+}
+
+
 def step5_vector_retrieval(graph: dict, query: str) -> list[dict]:
     query_vector = text_to_vector(query)
     intent_type = detect_query_intent(query)
@@ -349,7 +364,7 @@ def step6_reason_and_generate(memory: str, top_nodes: list[dict], graph: dict, q
 2. Построй структурную схему научного текста
 Ответь ТОЛЬКО JSON-массивом без markdown:
 [{"type":"concept|method|term|argument|conclusion","title":"...","description":"...","connections":["..."]}]
-6-10 узлов.""",
+6-10 узлов.\n""" + _LANG_NOTE[answer_language(query)],
         user=f"ГЛОБАЛЬНАЯ ПАМЯТЬ:\n{memory}\n\nНАЙДЕННЫЕ УЗЛЫ (по векторному поиску):\n{nodes_text}\n\nСВЯЗИ:\n{edges_text}\n\nЗАПРОС: {query}",
         model=POWER_MODEL,
     )
@@ -369,7 +384,7 @@ def step6_generate_answer(memory: str, top_nodes: list[dict], query: str) -> dic
   "summary": "одно-два предложения, в которых поясняется, как связаны ключевые понятия",
   "key_points": ["важный факт 1", "важный факт 2", "важный факт 3"]
 }
-""",
+""" + _LANG_NOTE[answer_language(query)],
         user=f"ГЛОБАЛЬНАЯ ПАМЯТЬ:\n{memory}\n\nТОП-УЗЛЫ:\n{nodes_text}\n\nЗАПРОС: {query}",
         model=POWER_MODEL,
     )

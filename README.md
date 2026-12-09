@@ -53,6 +53,20 @@ built-in example, "Разобрать свой текст" moves focus to the fo
 is open, the animation is pure CSS and stops under `prefers-reduced-motion`. The intro is shown once per browser
 session (`sessionStorage`). The limits printed there are checked against the backend defaults in `tests/test_pages.py`.
 
+## Interface languages
+
+The landing page speaks Russian and English. The RU/EN button in the intro and in the header switches the whole
+interface: texts, form hints, loading steps, errors, the page title and the share tags. The choice is kept in
+`localStorage` (`lumina_lang`); on the first visit a browser set to English, Japanese or another non-Russian
+language opens the English version, everything else opens Russian.
+
+Russian stays in the markup itself, English lives in one dictionary in the page script and is applied through
+`data-i18n` attributes, so the page still reads fine without JavaScript. The built-in example exists in both
+languages (the text, the question, the graph and the answer), and switching language while it is on screen swaps it.
+Answers for your own text come back in whatever language the text and the question are in, and error messages that
+come from the server are shown as the server wrote them. The workspace page (`app.html`) is still Russian only.
+`tests/test_i18n.py` checks that every marked element has an English string and that both examples describe the same graph.
+
 ## Workspace extras
 
 - **Built-in example.** The empty workspace has a "готовый пример" button that draws a small

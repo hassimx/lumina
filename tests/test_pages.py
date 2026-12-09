@@ -26,7 +26,7 @@ def test_basic_meta(page):
     html = _read(page)
     assert re.search(r'<html[^>]*\slang="ru"', html)
     assert '<meta name="viewport"' in html
-    assert re.search(r"<title>[^<]{5,}</title>", html)
+    assert re.search(r"<title[^>]*>[^<]{5,}</title>", html)
     assert re.search(r'<meta name="description" content="[^"]{30,}', html)
     assert 'rel="icon"' in html
     assert 'name="theme-color"' in html
