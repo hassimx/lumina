@@ -63,8 +63,9 @@ language opens the English version, everything else opens Russian.
 Russian stays in the markup itself, English lives in one dictionary in the page script and is applied through
 `data-i18n` attributes, so the page still reads fine without JavaScript. The built-in example exists in both
 languages (the text, the question, the graph and the answer), and switching language while it is on screen swaps it.
-Answers for your own text come back in whatever language the text and the question are in, and error messages that
-come from the server are shown as the server wrote them. The workspace page (`app.html`) is still Russian only.
+For your own text the backend writes the answer and the scheme in the language of the question (mostly Cyrillic means
+Russian, anything else English, see `answer_language` in `core.py`), while node names follow the language of the text.
+Error messages that come from the server are shown as the server wrote them. The workspace page (`app.html`) is still Russian only.
 `tests/test_i18n.py` checks that every marked element has an English string and that both examples describe the same graph.
 
 ## Workspace extras
