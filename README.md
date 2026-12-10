@@ -65,8 +65,14 @@ Russian stays in the markup itself, English lives in one dictionary in the page 
 languages (the text, the question, the graph and the answer), and switching language while it is on screen swaps it.
 For your own text the backend writes the answer and the scheme in the language of the question (mostly Cyrillic means
 Russian, anything else English, see `answer_language` in `core.py`), while node names follow the language of the text.
-Error messages that come from the server are shown as the server wrote them. The workspace page (`app.html`) is still Russian only.
+Error messages that come from the server are shown as the server wrote them.
 `tests/test_i18n.py` checks that every marked element has an English string and that both examples describe the same graph.
+
+The workspace page (`app.html`) uses the same mechanism and the same `lumina_lang` key, so the choice carries over from
+the landing page. The RU/EN button sits in the top bar and on the sign-in screen. The built-in photosynthesis example
+exists in both languages, and switching language while it is open redraws it. The first question sent after an upload
+is asked in the interface language, so the backend answers in it too. `tests/test_app_i18n.py` runs the same checks
+for this page.
 
 ## Workspace extras
 
