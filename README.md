@@ -41,9 +41,18 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `passkey_test.py` | Manual quality check: hides a fact in a long text and checks it is found |
 | `tests/` | Unit tests for the pipeline logic and page checks (meta tags, fonts), no network needed |
 | `guards.py` | Input limits, PDF check and the rate limiter, no framework imports |
+| `observability.py` | Request ids, access log line and default security headers, no framework imports |
 | `cache.py` | In-memory LRU cache with a time limit for graphs and answers |
 | `render.yaml` | Deploy config for Render |
 | `.env.example` | All environment variables with defaults |
+
+## Logging and headers
+
+Every API request gets an id (a safe `X-Request-ID` from the client is kept, otherwise a new one is made) that is
+returned in the response header and written to the log together with method, path, status and time. Query strings,
+bodies and uploaded text are never logged. Unexpected errors are logged with a stack trace, while the client still
+gets only the error type. API responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: DENY` and a strict `Referrer-Policy`.
 
 ## Landing intro
 

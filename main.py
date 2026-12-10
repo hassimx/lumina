@@ -12,7 +12,9 @@ Lum / Lumina — FastAPI-обёртка над GraphRAG пайплайном.
 """
 
 import io
+import logging
 import os
+import time
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -20,6 +22,7 @@ from pydantic import BaseModel, Field
 import cache
 import core
 import guards
+import observability
 
 app = FastAPI(
     title="Lum / Lumina API",
@@ -43,6 +46,33 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = observability.logger
+
+
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    """Give every request an id, log one line about it and add safe default headers."""
+    rid = observability.request_id(request.headers.get("x-request-id"))
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        log.exception("%s %s %s crashed", rid, request.method, request.url.path)
+        raise
+    ms = (time.perf_counter() - started) * 1000
+    log.log(
+        observability.level_for(response.status_code),
+        observability.access_line(request.method, request.url.path, response.status_code, ms, rid),
+    )
+    response.headers["X-Request-ID"] = rid
+    for name, value in observability.SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    cache = observability.cache_header(request.url.path)
+    if cache:
+        response.headers.setdefault("Cache-Control", cache)
+    return response
 
 
 # ─── СХЕМЫ ЗАПРОСА/ОТВЕТА ─────────────────────────────────────────────────────
@@ -125,6 +155,7 @@ def analyze(req: AnalyzeRequest, request: Request):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         # Непредвиденное → 500, но без утечки внутренних деталей наружу
+        log.exception("analyze failed")
         raise HTTPException(status_code=500, detail=f"Внутренняя ошибка: {type(e).__name__}")
 
 
