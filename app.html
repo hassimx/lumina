@@ -449,6 +449,7 @@
       <div class="stage-tools hidden" id="stageTools">
         <button class="btn ghost" id="fitBtn" title="Показать весь граф" data-i18n="fit" data-i18n-attr="title:fitTitle">Весь граф</button>
         <button class="btn ghost" id="pngBtn" title="Сохранить граф как картинку" data-i18n="png" data-i18n-attr="title:pngTitle">Скачать PNG</button>
+        <button class="btn ghost" id="notesBtn" title="Сохранить ответ и понятия как текстовый конспект" data-i18n="notes" data-i18n-attr="title:notesTitle">Конспект</button>
         <button class="btn ghost" id="shareBtn" title="Скопировать ссылку на этот разбор" data-i18n="share" data-i18n-attr="title:shareTitle">Поделиться</button>
       </div>
       <div class="stage-empty" id="stageEmpty">
@@ -553,6 +554,9 @@ const LUM_I18N=(function(){
     stNodes:'узлов', stEdges:'связей', stWords:'слов', nodesShort:'{n} узл.',
     forget:'Забыть этот источник', forgetShort:'Забыть',
     recentOpened:'Открыт сохранённый разбор. Новые вопросы по этому тексту уйдут на сервер как обычно.',
+    notes:'Конспект', notesTitle:'Сохранить ответ и понятия как текстовый конспект',
+    nAnswer:'Ответ', nSummary:'Кратко', nPoints:'Главное', nConcepts:'Понятия', nLinks:'Связи', nMore:'и ещё {n}',
+    nHeading:'Конспект', nFooter:'Собрано в Lumina', notesFail:'Не удалось сохранить конспект.',
     shareFirst:'Сначала постройте граф.', shareFail:'Не удалось собрать ссылку.',
     shareBig:'Разбор слишком большой для ссылки. Сохраните картинку: кнопка «Скачать PNG».',
     shareCopied:'Ссылка скопирована. По ней откроется граф и ответ, без исходного текста.',
@@ -603,6 +607,9 @@ const LUM_I18N=(function(){
     stNodes:'nodes', stEdges:'links', stWords:'words', nodesShort:'{n} nodes',
     forget:'Forget this source', forgetShort:'Forget',
     recentOpened:'A saved analysis is open. New questions about this text go to the server as usual.',
+    notes:'Notes', notesTitle:'Save the answer and the concepts as a text note',
+    nAnswer:'Answer', nSummary:'In short', nPoints:'Key points', nConcepts:'Concepts', nLinks:'Links', nMore:'and {n} more',
+    nHeading:'Notes', nFooter:'Made in Lumina', notesFail:'Could not save the notes.',
     shareFirst:'Build a graph first.', shareFail:'Could not build the link.',
     shareBig:'This analysis is too big for a link. Save the picture instead: the “Download PNG” button.',
     shareCopied:'Link copied. It opens the graph and the answer, without the source text.',
@@ -1199,6 +1206,51 @@ LUM_I18N.apply();
   // не попадает, поэтому по общей ссылке можно смотреть граф, но нельзя задавать вопросы.
   // Всё, что пришло из ссылки, проходит cleanShared: мы не доверяем чужим данным.
 
+  // <notes-core>
+  // Конспект в Markdown из ответа и графа. Чистая функция: подписи приходят снаружи (L),
+  // чтобы то же самое работало на русском и на английском и проверялось в Node.
+  function buildNotes(query, data, L){
+    const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+    const g = (data && data.graph) || { nodes: [], edges: [] };
+    const a = (data && data.answer) || {};
+    const nodes = Array.isArray(g.nodes) ? g.nodes : [];
+    const edges = Array.isArray(g.edges) ? g.edges : [];
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const nm = id => clean(byId.has(id) ? byId.get(id).name : id);
+    const out = ['# ' + L.heading, ''];
+    if (clean(query)) out.push('> ' + clean(query), '');
+    if (clean(a.answer)) out.push('## ' + L.answer, '', clean(a.answer), '');
+    if (clean(a.summary)) out.push('## ' + L.summary, '', clean(a.summary), '');
+    const pts = (Array.isArray(a.key_points) ? a.key_points : []).map(clean).filter(Boolean);
+    if (pts.length) out.push('## ' + L.points, '', ...pts.map(p => '- ' + p), '');
+    const ranked = nodes.slice().sort((x, y) =>
+      (y.in_answer ? 1 : 0) - (x.in_answer ? 1 : 0) || (y.mentions || 0) - (x.mentions || 0) ||
+      clean(x.name).localeCompare(clean(y.name)));
+    const MAX_NODES = 40, MAX_EDGES = 40;
+    if (ranked.length) {
+      out.push('## ' + L.concepts, '');
+      for (const n of ranked.slice(0, MAX_NODES)) {
+        const type = L.types && L.types[n.type] ? ' (' + L.types[n.type] + ')' : '';
+        const d = clean(n.description);
+        out.push('- **' + clean(n.name) + '**' + type + (d ? ': ' + d : ''));
+      }
+      if (ranked.length > MAX_NODES) out.push('- …' + L.more.replace('{n}', ranked.length - MAX_NODES));
+      out.push('');
+    }
+    const es = edges.filter(e => byId.has(e.from) && byId.has(e.to))
+      .sort((x, y) => (y.in_answer ? 1 : 0) - (x.in_answer ? 1 : 0));
+    if (es.length) {
+      out.push('## ' + L.links, '');
+      for (const e of es.slice(0, MAX_EDGES))
+        out.push('- ' + nm(e.from) + ' → ' + nm(e.to) + (clean(e.label) ? ' (' + clean(e.label) + ')' : ''));
+      if (es.length > MAX_EDGES) out.push('- …' + L.more.replace('{n}', es.length - MAX_EDGES));
+      out.push('');
+    }
+    out.push('---', L.footer, '');
+    return out.join('\n');
+  }
+  // </notes-core>
+
   // <branch-core>
   // Ветка узла: всё, что отрезается от основной части графа, если убрать этот узел.
   // Если ничего не отрезается, сворачиваются только соседи с единственной связью.
@@ -1346,6 +1398,23 @@ LUM_I18N.apply();
     addBotMsg(data);
     lastResult = { query, data };
   }
+
+  $('notesBtn').onclick = () => {
+    if (!lastResult) { toast(t('shareFirst')); return; }
+    try {
+      const types = {};
+      ['concept', 'method', 'person', 'term'].forEach(k => { types[k] = t('type_' + k); });
+      const md = buildNotes(lastResult.query, lastResult.data, {
+        heading: t('nHeading'), answer: t('nAnswer'), summary: t('nSummary'), points: t('nPoints'),
+        concepts: t('nConcepts'), links: t('nLinks'), more: t('nMore'), footer: t('nFooter'), types
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
+      a.download = 'lumina-notes.md';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) { toast(t('notesFail')); }
+  };
 
   $('shareBtn').onclick = async () => {
     if (!lastResult) { toast(t('shareFirst')); return; }

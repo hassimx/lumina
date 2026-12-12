@@ -89,6 +89,9 @@ for this page.
   graph about photosynthesis from data stored in `app.html`, so a new visitor sees the result
   without spending a request. Questions are disabled in the example.
 - **Export.** "Скачать PNG" saves the current graph as an image, "Весь граф" fits it to the screen.
+- **Notes.** "Конспект" saves the question, the answer, the key points, the concepts (answer nodes first)
+  and the links as a Markdown file, in the interface language. It is built in the browser by `buildNotes`
+  in `app.html`, capped at 40 concepts and 40 links, and tested in Node (`tests/test_notes.py`).
 - **Share link.** The "Поделиться" button copies a link with the graph and the answer packed into the
   URL hash (gzip + base64url, up to 8 000 characters). The source text is not included, so whoever
   opens the link sees the graph read-only and cannot ask questions. Everything that arrives through
