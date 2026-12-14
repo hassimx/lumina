@@ -405,6 +405,28 @@
     .chat { border-left: none; border-top: 1px solid var(--border); }
     :root { --chat-w: 100%; }
   }
+
+  /* ── ПЕЧАТЬ / PDF ── */
+  .print-sheet { display: none; }
+  @media print {
+    @page { margin: 14mm; }
+    html, body { height: auto; overflow: visible; background: #fff; color: #111; }
+    body > *:not(.app):not(.print-sheet) { display: none !important; }
+    .app { display: block; height: auto; }
+    .topbar, .stage, .chat-head, .composer { display: none !important; }
+    .chat { display: block; border: 0; background: #fff; }
+    .messages { display: block; overflow: visible; padding: 0; }
+    .msg { max-width: 100%; margin: 0 0 12px; break-inside: avoid; }
+    .msg.bot:has([data-i18n="readyH"]) { display: none; }
+    .msg.user { background: none; border: 0; color: #111; font-weight: 600; padding: 0; }
+    .msg.bot, .msg.bot .answer { background: #fff; color: #111; border-color: #ccc; box-shadow: none; }
+    .msg.bot .answer h4 { color: #111; }
+    .msg.bot .answer .summary { color: #333; }
+    .print-sheet { display: block; margin-bottom: 14px; break-inside: avoid; }
+    .print-sheet h1 { font: 600 18px 'Fraunces', 'Literata', serif; margin: 0 0 8px; }
+    .print-sheet img { display: block; width: 100%; height: auto; border: 1px solid #ccc; border-radius: 6px;
+                       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
 </style>
 </head>
 <body>
@@ -429,6 +451,8 @@
     </div>
   </div>
 
+  <div class="print-sheet" id="printSheet" aria-hidden="true"></div>
+
   <div class="app">
     <!-- TOPBAR -->
     <header class="topbar">
@@ -449,6 +473,7 @@
       <div class="stage-tools hidden" id="stageTools">
         <button class="btn ghost" id="fitBtn" title="Показать весь граф" data-i18n="fit" data-i18n-attr="title:fitTitle">Весь граф</button>
         <button class="btn ghost" id="pngBtn" title="Сохранить граф как картинку" data-i18n="png" data-i18n-attr="title:pngTitle">Скачать PNG</button>
+        <button class="btn ghost" id="pdfBtn" title="Открыть печатную версию: граф и ответ, можно сохранить как PDF" data-i18n="pdf" data-i18n-attr="title:pdfTitle">PDF</button>
         <button class="btn ghost" id="notesBtn" title="Сохранить ответ и понятия как текстовый конспект" data-i18n="notes" data-i18n-attr="title:notesTitle">Конспект</button>
         <button class="btn ghost" id="shareBtn" title="Скопировать ссылку на этот разбор" data-i18n="share" data-i18n-attr="title:shareTitle">Поделиться</button>
       </div>
@@ -549,6 +574,7 @@ const LUM_I18N=(function(){
     noBranch:'У этого узла нет ветки, которую можно свернуть.',
     sampleQ:'Как растение превращает свет в еду? (пример)',
     sampleToast:'Это готовый пример. Загрузите свой текст, и граф построится по нему.',
+    pdf:'PDF', pdfTitle:'Открыть печатную версию: граф и ответ, можно сохранить как PDF', pdfFirst:'Сначала постройте граф или откройте пример.', pdfCaption:'Граф знаний',
     pngFail:'Не удалось сохранить картинку.', thinking:'Строю граф и рассуждаю…',
     intentBadge:'намерение: {i}', answerReady:'Ответ готов', keyH:'Ключевое', pathH:'Путь к ответу', failH:'Не получилось',
     stNodes:'узлов', stEdges:'связей', stWords:'слов', nodesShort:'{n} узл.',
@@ -576,6 +602,7 @@ const LUM_I18N=(function(){
     newSource:'New source', logout:'sign out', logoutTitle:'Sign out',
     fit:'Whole graph', fitTitle:'Fit the whole graph on the screen',
     png:'Download PNG', pngTitle:'Save the graph as an image',
+    pdf:'PDF', pdfTitle:'Open the print view: graph and answer, can be saved as PDF', pdfFirst:'Build a graph or open the example first.', pdfCaption:'Knowledge graph',
     share:'Share', shareTitle:'Copy a link to this analysis',
     emptyH:'The knowledge graph will appear here',
     emptyP:'Upload a text or a file. Lumina will split it into concepts and links, then answer your questions and show which nodes of the graph the answer came through.',
@@ -1052,10 +1079,11 @@ LUM_I18N.apply();
 
   // ── ЭКСПОРТ И ВИД ──
   $('fitBtn').onclick = () => { if (network) network.fit({ animation: { duration: 400, easingFunction: 'easeInOutQuad' } }); };
-  $('pngBtn').onclick = () => {
-    if (!network) return;
+  // Снимок графа на тёмном фоне: нужен и для PNG, и для печатной версии.
+  function graphSnapshot(){
+    if (!network) return null;
     const src = document.querySelector('#graph canvas');
-    if (!src) return;
+    if (!src) return null;
     const out = document.createElement('canvas');
     out.width = src.width; out.height = src.height;
     const ctx = out.getContext('2d');
@@ -1065,6 +1093,11 @@ LUM_I18N.apply();
     ctx.fillStyle = '#64748B';
     ctx.font = '600 ' + Math.round(out.width / 60) + 'px Inter, sans-serif';
     ctx.fillText('Lumina', Math.round(out.width / 50), out.height - Math.round(out.width / 50));
+    return out;
+  }
+  $('pngBtn').onclick = () => {
+    const out = graphSnapshot();
+    if (!out) return;
     out.toBlob(b => {
       if (!b) { toast(t('pngFail')); return; }
       const a = document.createElement('a');
@@ -1073,6 +1106,27 @@ LUM_I18N.apply();
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }, 'image/png');
+  };
+
+  // Печатная версия: картинка графа сверху, ниже диалог. Браузер сам предлагает "Сохранить как PDF".
+  function fillPrintSheet(){
+    const sheet = $('printSheet');
+    sheet.textContent = '';
+    const out = graphSnapshot();
+    if (!out) return false;
+    const h = document.createElement('h1');
+    h.textContent = t('pdfCaption');
+    const img = document.createElement('img');
+    img.alt = t('pdfCaption');
+    img.src = out.toDataURL('image/png');
+    sheet.append(h, img);
+    return true;
+  }
+  window.addEventListener('beforeprint', () => { fillPrintSheet(); });
+  window.addEventListener('afterprint', () => { $('printSheet').textContent = ''; });
+  $('pdfBtn').onclick = () => {
+    if (!lastResult || !network) { toast(t('pdfFirst')); return; }
+    window.print();
   };
 
   // подсветить узел из чипа "путь к ответу"

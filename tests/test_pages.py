@@ -79,3 +79,13 @@ def test_intro_limits_match_backend_defaults():
     assert 'str(600_000)' in guards
     assert '"6"' in guards and '"600"' in guards
     assert "15 * 1024 * 1024" in main
+
+
+def test_print_view_is_wired():
+    html = _read("app.html")
+    assert 'id="pdfBtn"' in html and 'id="printSheet"' in html
+    assert "@media print" in html
+    assert "beforeprint" in html and "afterprint" in html
+    assert "window.print()" in html
+    # the graph picture is shared by the PNG button and the print view
+    assert html.count("graphSnapshot()") >= 3
