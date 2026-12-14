@@ -42,6 +42,7 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `tests/` | Unit tests for the pipeline logic and page checks (meta tags, fonts), no network needed |
 | `guards.py` | Input limits, PDF check and the rate limiter, no framework imports |
 | `observability.py` | Request ids, access log line and default security headers, no framework imports |
+| `streaming.py` | Runs the pipeline in a worker thread and turns its stages into stream lines |
 | `cache.py` | In-memory LRU cache with a time limit for graphs and answers |
 | `render.yaml` | Deploy config for Render |
 | `.env.example` | All environment variables with defaults |
@@ -138,6 +139,7 @@ python -m pytest
 | GET | `/` | Liveness check |
 | GET | `/api/health` | Is the key set, which models and settings are used |
 | POST | `/api/analyze` | `{ "text": "...", "query": "..." }` → answer, schema, graph, explanation, stats |
+| POST | `/api/analyze/stream` | Same input and result, but the reply is a stream of lines with the current stage |
 | POST | `/api/extract` | Multipart PDF upload → `{ "text", "chars", "pages" }` |
 
 Response of `/api/analyze`:
@@ -160,6 +162,24 @@ Errors come back as `{ "detail": "..." }` with a readable message: `400` for bad
 client sends too many requests, `500` for anything unexpected.
 
 Vectors are never sent to the browser, they are heavy and the frontend does not need them.
+
+### Progress stream
+
+A large text means many model calls, so a single spinner feels like a hang. `/api/analyze/stream` answers with
+newline-delimited JSON (`application/x-ndjson`), one object per line:
+
+```
+{"event": "progress", "stage": "chunks", "total": 7}
+{"event": "progress", "stage": "extract", "done": 2, "total": 7}
+{"event": "progress", "stage": "graph"}
+...
+{"event": "result", "data": { ...same as /api/analyze... }}
+```
+
+Stages are `cached`, `chunks`, `extract`, `graph`, `memory`, `retrieve`, `answer`, `schema`. A failure arrives as
+`{"event": "error", "status": 400, "detail": "..."}`. Input errors and the rate limit are answered before the stream
+starts, with the usual status codes. The workspace page shows the stage text and a thin bar while chunks are
+processed, and falls back to `/api/analyze` if the stream address is missing. The code is in `streaming.py`.
 
 ## Configuration
 

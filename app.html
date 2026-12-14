@@ -223,6 +223,9 @@
 
   .thinking { display: flex; gap: 5px; align-items: center; color: var(--muted); font-size: 13px; }
   .thinking .d { width: 6px; height: 6px; border-radius: 50%; background: var(--glow); animation: pulse 1.2s infinite; }
+  .thinking-bar { margin-top: 8px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .thinking-bar i { display: block; height: 100%; width: 0; background: var(--glow); transition: width .35s ease; }
+  @media (prefers-reduced-motion: reduce) { .thinking-bar i { transition: none; } }
   .thinking .d:nth-child(2){ animation-delay: .2s; } .thinking .d:nth-child(3){ animation-delay: .4s; }
   @keyframes pulse { 0%,100%{ opacity:.3; transform: translateY(0);} 50%{ opacity:1; transform: translateY(-3px);} }
 
@@ -576,6 +579,9 @@ const LUM_I18N=(function(){
     sampleToast:'Это готовый пример. Загрузите свой текст, и граф построится по нему.',
     pdf:'PDF', pdfTitle:'Открыть печатную версию: граф и ответ, можно сохранить как PDF', pdfFirst:'Сначала постройте граф или откройте пример.', pdfCaption:'Граф знаний',
     pngFail:'Не удалось сохранить картинку.', thinking:'Строю граф и рассуждаю…',
+    stCached:'Нашёл готовый граф, ищу ответ…', stChunks:'Режу текст на части: {n}', stExtract:'Нахожу понятия: часть {d} из {n}',
+    stGraph:'Собираю граф связей…', stMemory:'Пишу краткую память по тексту…', stRetrieve:'Ищу узлы, близкие к вопросу…',
+    stAnswer:'Пишу ответ…', stSchema:'Рисую схему ответа…',
     intentBadge:'намерение: {i}', answerReady:'Ответ готов', keyH:'Ключевое', pathH:'Путь к ответу', failH:'Не получилось',
     stNodes:'узлов', stEdges:'связей', stWords:'слов', nodesShort:'{n} узл.',
     forget:'Забыть этот источник', forgetShort:'Забыть',
@@ -630,6 +636,9 @@ const LUM_I18N=(function(){
     sampleQ:'How does a plant turn light into food? (example)',
     sampleToast:'This is a ready-made example. Upload your own text and the graph will be built from it.',
     pngFail:'Could not save the image.', thinking:'Building the graph and thinking…',
+    stCached:'Found a ready graph, looking for the answer…', stChunks:'Splitting the text into {n} parts', stExtract:'Finding concepts: part {d} of {n}',
+    stGraph:'Building the graph of links…', stMemory:'Writing a short memory of the text…', stRetrieve:'Looking for nodes close to the question…',
+    stAnswer:'Writing the answer…', stSchema:'Drawing the schema of the answer…',
     intentBadge:'intent: {i}', answerReady:'The answer is ready', keyH:'Key points', pathH:'Path to the answer', failH:'That did not work',
     stNodes:'nodes', stEdges:'links', stWords:'words', nodesShort:'{n} nodes',
     forget:'Forget this source', forgetShort:'Forget',
@@ -810,6 +819,71 @@ LUM_I18N.apply();
     runAnalyze(q, false);
   }
 
+  // Прогресс разбора: сервер присылает по строке JSON на каждом этапе.
+  // Если потокового адреса нет (старый сервер) или поток не открылся, берём обычный /api/analyze.
+  async function requestAnalysis(query, onStage){
+    const payload = JSON.stringify({ text: currentText, query });
+    const headers = { 'Content-Type': 'application/json' };
+    let res = null;
+    try {
+      res = await fetch(API_BASE + '/api/analyze/stream', { method: 'POST', headers, body: payload });
+    } catch (e) { res = null; }
+
+    if (res && res.ok && res.body && res.body.getReader) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '', result = null;
+      const handle = line => {
+        if (!line.trim()) return;
+        let ev; try { ev = JSON.parse(line); } catch (e) { return; }
+        if (ev.event === 'progress') onStage(ev);
+        else if (ev.event === 'result') result = { ok: true, status: 200, data: ev.data };
+        else if (ev.event === 'error') result = { ok: false, status: ev.status || 500, data: { detail: ev.detail } };
+      };
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) { handle(buf.slice(0, i)); buf = buf.slice(i + 1); }
+      }
+      handle(buf + decoder.decode());
+      return result || { ok: false, status: 502, data: { detail: t('reqFail') } };
+    }
+
+    if (res && res.status !== 404 && res.status !== 405) {
+      return { ok: false, status: res.status, data: await readJson(res) };
+    }
+    const plain = await fetch(API_BASE + '/api/analyze', { method: 'POST', headers, body: payload });
+    return { ok: plain.ok, status: plain.status, data: await readJson(plain) };
+  }
+
+  function stageText(info){
+    switch (info.stage) {
+      case 'cached':   return t('stCached');
+      case 'chunks':   return t('stChunks', { n: info.total });
+      case 'extract':  return t('stExtract', { d: info.done + 1, n: info.total });
+      case 'graph':    return t('stGraph');
+      case 'memory':   return t('stMemory');
+      case 'retrieve': return t('stRetrieve');
+      case 'answer':   return t('stAnswer');
+      case 'schema':   return t('stSchema');
+      default:         return t('thinking');
+    }
+  }
+
+  function showStage(el, info){
+    const label = el.querySelector('.thinking-text');
+    if (label) label.textContent = stageText(info);
+    const bar = el.querySelector('.thinking-bar');
+    if (bar && info.stage === 'extract' && info.total > 1) {
+      bar.classList.remove('hidden');
+      bar.firstElementChild.style.width = Math.round(info.done / info.total * 100) + '%';
+    } else if (bar && info.stage !== 'extract') {
+      bar.classList.add('hidden');
+    }
+  }
+
   // ── ГЛАВНЫЙ ВЫЗОВ БЭКЕНДА ──
   async function runAnalyze(query, isFirst){
     addUserMsg(query);
@@ -817,15 +891,10 @@ LUM_I18N.apply();
     setAsk(false);
 
     try {
-      const res = await fetch(API_BASE + '/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: currentText, query })
-      });
-      const data = await readJson(res);
+      const { ok, status, data } = await requestAnalysis(query, info => showStage(thinkingEl, info));
       thinkingEl.remove();
 
-      if (!res.ok) { addErrorMsg(data.detail || (res.status === 429 ? t('tooMany') : t('reqFail'))); setAsk(true); return; }
+      if (!ok) { addErrorMsg(data.detail || (status === 429 ? t('tooMany') : t('reqFail'))); setAsk(true); return; }
 
       renderGraph(data.graph);
       renderStats(data.stats);
@@ -1149,7 +1218,7 @@ LUM_I18N.apply();
   }
   function addThinking(){
     const el = document.createElement('div'); el.className = 'msg bot';
-    el.innerHTML = `<div class="thinking"><span class="d"></span><span class="d"></span><span class="d"></span> ${esc(t('thinking'))}</div>`;
+    el.innerHTML = `<div class="thinking"><span class="d"></span><span class="d"></span><span class="d"></span> <span class="thinking-text" role="status" aria-live="polite">${esc(t('thinking'))}</span></div><div class="thinking-bar hidden" aria-hidden="true"><i></i></div>`;
     msgs.appendChild(el); scroll(); return el;
   }
   function addBotMsg(data){

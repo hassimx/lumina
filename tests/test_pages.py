@@ -89,3 +89,21 @@ def test_print_view_is_wired():
     assert "window.print()" in html
     # the graph picture is shared by the PNG button and the print view
     assert html.count("graphSnapshot()") >= 3
+
+
+def test_workspace_shows_progress_stages_in_both_languages():
+    html = _read("app.html")
+    assert "/api/analyze/stream" in html
+    # the plain endpoint stays as a fallback for a backend without the stream
+    assert "/api/analyze'" in html
+    for key in ("stCached", "stChunks", "stExtract", "stGraph", "stMemory", "stRetrieve", "stAnswer", "stSchema"):
+        assert len(re.findall(rf"\b{key}:", html)) == 2, key
+
+
+def test_progress_stages_match_the_pipeline():
+    core = (ROOT / "core.py").read_text(encoding="utf-8")
+    html = _read("app.html")
+    stages = set(re.findall(r'_report\(progress, "(\w+)"', core))
+    assert stages == {"cached", "chunks", "extract", "graph", "memory", "retrieve", "answer", "schema"}
+    for stage in stages:
+        assert f"case '{stage}'" in html, stage
