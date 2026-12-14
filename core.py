@@ -167,6 +167,16 @@ def merge_vectors(vectors: list[list[float]]) -> list[float]:
 
 # ─── ШАГ 1: ЧАНКИ ─────────────────────────────────────────────────────────────
 
+def _report(progress, stage: str, **info) -> None:
+    """Tell the caller which stage the pipeline is in. A broken callback never stops a run."""
+    if progress is None:
+        return
+    try:
+        progress({"stage": stage, **info})
+    except Exception:
+        pass
+
+
 def step1_chunk(text: str) -> list[str]:
     words = text.strip().split()
     return [" ".join(words[i:i + CHUNK_SIZE]) for i in range(0, len(words), CHUNK_SIZE)]
@@ -174,9 +184,10 @@ def step1_chunk(text: str) -> list[str]:
 
 # ─── ШАГ 2: ИЗВЛЕЧЕНИЕ СУЩНОСТЕЙ ─────────────────────────────────────────────
 
-def step2_extract_entities(chunks: list[str]) -> list[dict]:
+def step2_extract_entities(chunks: list[str], progress=None) -> list[dict]:
     all_entities = []
     for i, chunk in enumerate(chunks):
+        _report(progress, "extract", done=i, total=len(chunks))
         raw = call_llm(
             system="""Извлеки сущности и связи из научного текста.
 Ответь ТОЛЬКО валидным JSON без markdown:
@@ -422,7 +433,7 @@ def serialize_graph(graph: dict, top_ids: set[str]) -> dict:
 
 # ─── ГЛАВНАЯ ФУНКЦИЯ ──────────────────────────────────────────────────────────
 
-def build_knowledge(text: str) -> tuple[int, dict, str, bool]:
+def build_knowledge(text: str, progress=None) -> tuple[int, dict, str, bool]:
     """
     Steps 1-4: chunks, entities, graph with vectors and the global memory.
     This is the expensive part (many model calls), and it depends only on the
@@ -434,21 +445,25 @@ def build_knowledge(text: str) -> tuple[int, dict, str, bool]:
     hit = cache.knowledge_cache.get(key)
     if hit is not None:
         chunk_count, graph, memory = hit
+        _report(progress, "cached")
         return chunk_count, graph, memory, True
 
     chunks    = step1_chunk(text)
-    extracted = step2_extract_entities(chunks)
+    _report(progress, "chunks", total=len(chunks))
+    extracted = step2_extract_entities(chunks, progress)
+    _report(progress, "graph")
     graph     = step3_build_graph_with_vectors(extracted)
 
     if not graph["nodes"]:
         raise PipelineError("Не удалось извлечь ни одной сущности из текста")
 
+    _report(progress, "memory")
     memory = step4_memory(graph)
     cache.knowledge_cache.put(key, (len(chunks), graph, memory))
     return len(chunks), graph, memory, False
 
 
-def run_pipeline(text: str, query: str) -> dict:
+def run_pipeline(text: str, query: str, progress=None) -> dict:
     """
     Полный прогон. Возвращает dict, готовый к json-ответу API.
 
@@ -458,6 +473,9 @@ def run_pipeline(text: str, query: str) -> dict:
       graph       — {nodes, edges} с флагом in_answer для explainable-подсветки
       explanation — какие именно узлы/рёбра стали "путём" к ответу
       stats       — метаданные прогона (для отладки/питча)
+
+    progress — необязательная функция: получает {"stage": ..., ...} на каждом этапе
+    (cached, chunks, extract, graph, memory, retrieve, answer, schema).
     """
     if not text or not text.strip():
         raise PipelineError("Пустой текст для анализа")
@@ -468,11 +486,15 @@ def run_pipeline(text: str, query: str) -> dict:
     ready = cache.answer_cache.get(akey)
     if ready is not None:
         # the very same question about the very same text: nothing to compute
+        _report(progress, "cached")
         return {**ready, "query": query, "stats": {**ready["stats"], "cached": "answer"}}
 
-    chunk_count, graph, memory, graph_cached = build_knowledge(text)
+    chunk_count, graph, memory, graph_cached = build_knowledge(text, progress)
+    _report(progress, "retrieve")
     top_nodes   = step5_vector_retrieval(graph, query)
+    _report(progress, "answer")
     answer_data = step6_generate_answer(memory, top_nodes, query)
+    _report(progress, "schema")
     schema      = step6_reason_and_generate(memory, top_nodes, graph, query)
 
     top_ids = {n["id"] for n in top_nodes}

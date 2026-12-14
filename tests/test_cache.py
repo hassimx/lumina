@@ -65,7 +65,7 @@ def fake_pipeline(monkeypatch):
             "mentions": 2, "merged_vector": core.text_to_vector("photosynthesis")}
     graph = {"nodes": {"n1": node}, "edges": []}
 
-    def extract(chunks):
+    def extract(chunks, progress=None):
         calls["extract"] += 1
         return []
 

@@ -8,6 +8,7 @@ Lum / Lumina — FastAPI-обёртка над GraphRAG пайплайном.
     GET  /                — health-check (жив ли сервис)
     GET  /api/health      — детальная проверка (задан ли ключ, какие модели)
     POST /api/analyze     — полный прогон пайплайна по тексту + запросу
+    POST /api/analyze/stream — то же, но с этапами прогресса по ходу (NDJSON)
     POST /api/extract     — извлечь текст из загруженного PDF (парсинг на бэке)
 """
 
@@ -17,12 +18,14 @@ import os
 import time
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 import cache
 import core
 import guards
 import observability
+import streaming
 
 app = FastAPI(
     title="Lum / Lumina API",
@@ -157,6 +160,26 @@ def analyze(req: AnalyzeRequest, request: Request):
         # Непредвиденное → 500, но без утечки внутренних деталей наружу
         log.exception("analyze failed")
         raise HTTPException(status_code=500, detail=f"Внутренняя ошибка: {type(e).__name__}")
+
+
+@app.post("/api/analyze/stream")
+def analyze_stream(req: AnalyzeRequest, request: Request):
+    """
+    Same input and result as /api/analyze, but the reply is a stream of lines with the
+    current stage, so the page can show progress. Input errors and the rate limit are
+    answered before the stream starts, with the usual status codes.
+    """
+    try:
+        text, query = guards.validate_analyze_input(req.text, req.query)
+    except guards.InputError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _rate_limit(guards.analyze_limiter, request)
+
+    return StreamingResponse(
+        streaming.stream_pipeline(text, query),
+        media_type="application/x-ndjson",
+        headers={"X-Accel-Buffering": "no"},
+    )
 
 
 @app.post("/api/extract")
