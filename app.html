@@ -92,6 +92,11 @@
   /* ── STAGE (graph) ── */
   .stage { grid-area: stage; position: relative; overflow: hidden; }
   #graph { position: absolute; inset: 0; }
+  /* shown instead of the picture when the graph library does not load; clear of the toolbar and legend */
+  .vis-fallback { position: absolute; inset: 0; overflow: auto; padding: 76px 20px 110px; color: #94A3B8; font-size: 14px; line-height: 1.5; }
+  .vis-fallback p { margin: 0 0 12px; }
+  .vis-fallback ul { margin: 0; padding-left: 18px; }
+  @media (max-width: 720px) { .vis-fallback { padding-top: 140px; } }
 
   /* legend */
   .legend {
@@ -579,6 +584,7 @@ const LUM_I18N=(function(){
     sampleToast:'Это готовый пример. Загрузите свой текст, и граф построится по нему.',
     pdf:'PDF', pdfTitle:'Открыть печатную версию: граф и ответ, можно сохранить как PDF', pdfFirst:'Сначала постройте граф или откройте пример.', pdfCaption:'Граф знаний',
     pngFail:'Не удалось сохранить картинку.', thinking:'Строю граф и рассуждаю…',
+    visFail:'Не загрузилась библиотека графа <b>vis-network</b>, поэтому понятия показаны списком. Проверь интернет и обнови страницу.',
     stCached:'Нашёл готовый граф, ищу ответ…', stChunks:'Режу текст на части: {n}', stExtract:'Нахожу понятия: часть {d} из {n}',
     stGraph:'Собираю граф связей…', stMemory:'Пишу краткую память по тексту…', stRetrieve:'Ищу узлы, близкие к вопросу…',
     stAnswer:'Пишу ответ…', stSchema:'Рисую схему ответа…',
@@ -636,6 +642,7 @@ const LUM_I18N=(function(){
     sampleQ:'How does a plant turn light into food? (example)',
     sampleToast:'This is a ready-made example. Upload your own text and the graph will be built from it.',
     pngFail:'Could not save the image.', thinking:'Building the graph and thinking…',
+    visFail:'The graph library <b>vis-network</b> did not load, so the concepts are shown as a list. Check your connection and reload the page.',
     stCached:'Found a ready graph, looking for the answer…', stChunks:'Splitting the text into {n} parts', stExtract:'Finding concepts: part {d} of {n}',
     stGraph:'Building the graph of links…', stMemory:'Writing a short memory of the text…', stRetrieve:'Looking for nodes close to the question…',
     stAnswer:'Writing the answer…', stSchema:'Drawing the schema of the answer…',
@@ -912,6 +919,36 @@ LUM_I18N.apply();
   function setAsk(on){ $('askBtn').disabled = !on; $('q').disabled = !on; if(on) $('q').focus(); }
 
   // ── ГРАФ ──
+  // The graph library comes from a CDN. If it is blocked or offline the answer, notes and
+  // export still work, and the concepts are shown as a plain list instead of a picture.
+  function renderGraphFallback(graph){
+    const box = $('graph');
+    box.textContent = '';
+    box.removeAttribute('role');
+    const wrap = document.createElement('div');
+    wrap.className = 'vis-fallback';
+    const msg = document.createElement('p');
+    msg.innerHTML = t('visFail');
+    wrap.appendChild(msg);
+    const byId = new Map(graph.nodes.map(n => [n.id, n]));
+    const list = document.createElement('ul');
+    const ordered = graph.nodes.slice().sort((a, b) => (b.in_answer ? 1 : 0) - (a.in_answer ? 1 : 0) || (b.mentions || 0) - (a.mentions || 0));
+    ordered.slice(0, 40).forEach(n => {
+      const li = document.createElement('li');
+      const links = graph.edges
+        .filter(e => e.from === n.id || e.to === n.id)
+        .slice(0, 4)
+        .map(e => byId.get(e.from === n.id ? e.to : e.from))
+        .filter(Boolean)
+        .map(x => x.name);
+      li.textContent = n.name + (n.in_answer ? t('inAnswer') : '') + (links.length ? ' → ' + links.join(', ') : '');
+      if (n.in_answer) li.style.color = '#ECEAF7';
+      list.appendChild(li);
+    });
+    wrap.appendChild(list);
+    box.appendChild(wrap);
+  }
+
   function renderGraph(graph){
     $('legend').classList.remove('hidden');
     $('stageTools').classList.remove('hidden');
@@ -938,6 +975,11 @@ LUM_I18N.apply();
       smooth: { type: 'continuous' },
     }));
 
+    if (typeof vis === 'undefined') {
+      currentGraph = graph; collapsed = new Map(); sampleEls = null; closeNode();
+      renderGraphFallback(graph);
+      return;
+    }
     nodesDS = new vis.DataSet(nodes);
     edgesDS = new vis.DataSet(edges);
     currentGraph = graph; collapsed = new Map(); sampleEls = null; closeNode();

@@ -107,3 +107,15 @@ def test_progress_stages_match_the_pipeline():
     assert stages == {"cached", "chunks", "extract", "graph", "memory", "retrieve", "answer", "schema"}
     for stage in stages:
         assert f"case '{stage}'" in html, stage
+
+
+def test_workspace_survives_a_missing_graph_library():
+    html = _read("app.html")
+    # the CDN script can be blocked or offline: the graph must fall back to a list, not throw
+    assert "typeof vis === 'undefined'" in html
+    assert "renderGraphFallback(graph)" in html
+    # the fallback builds its list with textContent, never with node names put into innerHTML
+    body = html.split("function renderGraphFallback", 1)[1].split("function renderGraph(", 1)[0]
+    assert "li.textContent" in body
+    assert "innerHTML = n." not in body and "innerHTML += n." not in body
+    assert len(re.findall(r"\bvisFail:", html)) == 2
