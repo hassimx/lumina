@@ -56,6 +56,21 @@ def test_validate_rejects_huge_text(monkeypatch):
     assert "главу" in str(err.value)
 
 
+def test_pdf_page_limit(monkeypatch):
+    monkeypatch.setattr(guards, "MAX_PDF_PAGES", 10)
+    guards.check_pdf_pages(10)
+    with pytest.raises(guards.InputError) as err:
+        guards.check_pdf_pages(11)
+    assert "11" in str(err.value) and "главу" in str(err.value)
+
+
+def test_extracted_size_limit_stops_early(monkeypatch):
+    monkeypatch.setattr(guards, "MAX_TEXT_CHARS", 100)
+    guards.check_extracted_size(100)
+    with pytest.raises(guards.InputError):
+        guards.check_extracted_size(101)
+
+
 def test_looks_like_pdf():
     assert guards.looks_like_pdf(b"%PDF-1.7\n...")
     assert guards.looks_like_pdf(b"\xef\xbb\xbf%PDF-1.4")

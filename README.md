@@ -197,6 +197,7 @@ in `GEMINI_API_KEY` and is never committed.
 | `CHUNK_DELAY` | 0.5 | Pause in seconds between model calls |
 | `TYPE_BOOST` | 0.25 | Bonus for nodes of the type the question asks for, 0 turns it off |
 | `MAX_PDF_BYTES` | 15 MB | Upload limit |
+| `MAX_PDF_PAGES` | 400 | Most pages read from one PDF, a longer file is refused before extraction |
 | `MAX_TEXT_CHARS` | 600000 | Longest text accepted by `/api/analyze` |
 | `MAX_QUERY_CHARS` | 500 | Longest question |
 | `ANALYZE_LIMIT` / `EXTRACT_LIMIT` | 6 / 12 | Requests per client per window |

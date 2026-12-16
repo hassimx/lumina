@@ -126,6 +126,7 @@ def health():
         "limits": {
             "max_pdf_bytes": MAX_PDF_BYTES,
             "max_text_chars": guards.MAX_TEXT_CHARS,
+            "max_pdf_pages": guards.MAX_PDF_PAGES,
             "max_query_chars": guards.MAX_QUERY_CHARS,
             "analyze_per_window": guards.ANALYZE_LIMIT,
             "extract_per_window": guards.EXTRACT_LIMIT,
@@ -217,14 +218,20 @@ async def extract_pdf(request: Request, file: UploadFile = File(...)):
             except Exception:
                 raise HTTPException(status_code=400, detail="PDF защищён паролем — снимите защиту.")
         pages = len(reader.pages)
+        guards.check_pdf_pages(pages)
         parts = []
+        total = 0
         for page in reader.pages:
             chunk = page.extract_text() or ""
             if chunk.strip():
                 parts.append(chunk)
+                total += len(chunk)
+                guards.check_extracted_size(total)
         text = guards.clean_text("\n\n".join(parts))
     except HTTPException:
         raise
+    except guards.InputError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Не удалось разобрать PDF: {type(e).__name__}")
 

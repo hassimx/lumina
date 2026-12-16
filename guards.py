@@ -14,6 +14,7 @@ from collections import defaultdict, deque
 
 MAX_TEXT_CHARS = int(os.environ.get("MAX_TEXT_CHARS", str(600_000)))
 MAX_QUERY_CHARS = int(os.environ.get("MAX_QUERY_CHARS", "500"))
+MAX_PDF_PAGES = int(os.environ.get("MAX_PDF_PAGES", "400"))
 
 # requests per window, per client IP
 ANALYZE_LIMIT = int(os.environ.get("ANALYZE_LIMIT", "6"))
@@ -64,6 +65,26 @@ def looks_like_pdf(raw: bytes) -> bool:
     """A real PDF has the %PDF- marker near the start. The file name and the
     content type come from the client, so they alone prove nothing."""
     return b"%PDF-" in raw[:1024]
+
+
+def check_pdf_pages(pages: int) -> None:
+    """Refuse a PDF with too many pages before any text is extracted: reading
+    every page of a huge book keeps a small server busy for a long time."""
+    if pages > MAX_PDF_PAGES:
+        raise InputError(
+            f"В PDF слишком много страниц ({pages}, макс. {MAX_PDF_PAGES}). "
+            "Загрузите одну главу вместо всей книги."
+        )
+
+
+def check_extracted_size(total_chars: int) -> None:
+    """Called while pages are read: stops early once the text is already longer
+    than /api/analyze would accept, so the rest of the file is not parsed."""
+    if total_chars > MAX_TEXT_CHARS:
+        raise InputError(
+            f"Текста в PDF слишком много (больше {MAX_TEXT_CHARS:,} символов). "
+            "Загрузите одну главу вместо всей книги."
+        )
 
 
 # ─── CLIENT IDENTITY ──────────────────────────────────────────────────────────
