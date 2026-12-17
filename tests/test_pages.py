@@ -119,3 +119,19 @@ def test_workspace_survives_a_missing_graph_library():
     assert "li.textContent" in body
     assert "innerHTML = n." not in body and "innerHTML += n." not in body
     assert len(re.findall(r"\bvisFail:", html)) == 2
+
+
+def test_workspace_text_fields_have_a_name_in_both_languages():
+    html = _read("app.html")
+    # a placeholder disappears as soon as someone types, so the fields carry their own label
+    for field in ("q", "srcText"):
+        tag = re.search(rf'<textarea id="{field}"[^>]*>', html).group(0)
+        assert 'aria-label="' in tag, field
+        assert "aria-label:" in tag, field
+    for key in ("qAria", "srcAria"):
+        assert len(re.findall(rf"\b{key}:", html)) == 1, key  # Russian stays in the markup
+
+
+def test_decorative_google_icon_is_hidden_from_screen_readers():
+    html = _read("app.html")
+    assert re.search(r'<svg class="google-icon"[^>]*aria-hidden="true"', html)
