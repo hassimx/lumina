@@ -23,6 +23,7 @@ import requests
 from collections import defaultdict
 
 import cache
+import llm_json
 
 # ─── КОНФИГ ───────────────────────────────────────────────────────────────────
 
@@ -134,6 +135,23 @@ def call_llm(system: str, user: str, model: str = POWER_MODEL,
     raise PipelineError(f"Все модели недоступны. Последняя ошибка: {last_error}")
 
 
+_JSON_REMINDER = "\n\nПредыдущий ответ нельзя было разобрать. Верни только JSON, без пояснений и markdown."
+
+
+def ask_json(system: str, user: str, model: str, clean, *clean_args):
+    """
+    Calls the model and returns (value, raw): the reply checked by `clean`, or None
+    for the value when it is still unusable after one more try. `raw` is the last text.
+    """
+    raw = ""
+    for attempt in range(2):
+        raw = call_llm(system=system + (_JSON_REMINDER if attempt else ""), user=user, model=model)
+        value = clean(llm_json.extract_json(raw), *clean_args)
+        if value is not None:
+            return value, raw
+    return None, raw
+
+
 # ─── ВЕКТОРЫ (hash-based эмбеддинги без внешних библиотек) ────────────────────
 
 def text_to_vector(text: str, dim: int = 64) -> list[float]:
@@ -188,8 +206,8 @@ def step2_extract_entities(chunks: list[str], progress=None) -> list[dict]:
     all_entities = []
     for i, chunk in enumerate(chunks):
         _report(progress, "extract", done=i, total=len(chunks))
-        raw = call_llm(
-            system="""Извлеки сущности и связи из научного текста.
+        parsed, _ = ask_json(
+            """Извлеки сущности и связи из научного текста.
 Ответь ТОЛЬКО валидным JSON без markdown:
 {
   "entities": [
@@ -200,21 +218,13 @@ def step2_extract_entities(chunks: list[str], progress=None) -> list[dict]:
   ]
 }
 Максимум 8 сущностей, 6 связей. Только важные.""",
-            user=f"Текст:\n{chunk}",
-            model=LIGHT_MODEL,
+            f"Текст:\n{chunk}",
+            LIGHT_MODEL,
+            llm_json.clean_extraction,
+            i,
         )
-        try:
-            clean = re.sub(r"```json|```", "", raw).strip()
-            parsed = json.loads(clean)
-            for e in parsed.get("entities", []):
-                e["id"] = f"c{i}_{e['id']}"
-                e["chunk"] = i
-            for r in parsed.get("relations", []):
-                r["from"] = f"c{i}_{r['from']}"
-                r["to"]   = f"c{i}_{r['to']}"
+        if parsed is not None:  # a chunk that stays unreadable is skipped, the run goes on
             all_entities.append(parsed)
-        except json.JSONDecodeError:
-            pass  # пропускаем битый чанк, не роняем весь прогон
         if CHUNK_DELAY:
             time.sleep(CHUNK_DELAY)
     return all_entities
@@ -369,26 +379,27 @@ def step6_reason_and_generate(memory: str, top_nodes: list[dict], graph: dict, q
         for n in top_nodes
     )
     edges_text = "\n".join(f"- {e['from']} → {e['to']}: {e['label']}" for e in relevant_edges[:15])
-    raw = call_llm(
-        system="""Ты — мощная модель в GraphRAG. На основе памяти и найденных узлов:
+    schema, _ = ask_json(
+        """Ты — мощная модель в GraphRAG. На основе памяти и найденных узлов:
 1. Рассуди о связях между понятиями
 2. Построй структурную схему научного текста
 Ответь ТОЛЬКО JSON-массивом без markdown:
 [{"type":"concept|method|term|argument|conclusion","title":"...","description":"...","connections":["..."]}]
 6-10 узлов.\n""" + _LANG_NOTE[answer_language(query)],
-        user=f"ГЛОБАЛЬНАЯ ПАМЯТЬ:\n{memory}\n\nНАЙДЕННЫЕ УЗЛЫ (по векторному поиску):\n{nodes_text}\n\nСВЯЗИ:\n{edges_text}\n\nЗАПРОС: {query}",
-        model=POWER_MODEL,
+        f"ГЛОБАЛЬНАЯ ПАМЯТЬ:\n{memory}\n\nНАЙДЕННЫЕ УЗЛЫ (по векторному поиску):\n{nodes_text}\n\nСВЯЗИ:\n{edges_text}\n\nЗАПРОС: {query}",
+        POWER_MODEL,
+        llm_json.clean_schema,
     )
-    try:
-        return json.loads(re.sub(r"```json|```", "", raw).strip())
-    except json.JSONDecodeError:
-        return [{"type": "error", "title": "Ошибка парсинга", "description": raw, "connections": []}]
+    if schema is None:
+        # the page shows a short note for this marker, the model text is not passed on
+        return [{"type": "error", "title": "Ошибка парсинга", "description": "", "connections": []}]
+    return schema
 
 
 def step6_generate_answer(memory: str, top_nodes: list[dict], query: str) -> dict:
     nodes_text = "\n".join(f"- {n['name']} ({n['type']}): {n['description']}" for n in top_nodes)
-    raw = call_llm(
-        system="""Ты — преподаватель, который объясняет студенту научный текст просто и понятно.
+    answer, raw = ask_json(
+        """Ты — преподаватель, который объясняет студенту научный текст просто и понятно.
 Ответь строго валидным JSON без markdown.
 {
   "answer": "краткий ответ на вопрос",
@@ -396,13 +407,14 @@ def step6_generate_answer(memory: str, top_nodes: list[dict], query: str) -> dic
   "key_points": ["важный факт 1", "важный факт 2", "важный факт 3"]
 }
 """ + _LANG_NOTE[answer_language(query)],
-        user=f"ГЛОБАЛЬНАЯ ПАМЯТЬ:\n{memory}\n\nТОП-УЗЛЫ:\n{nodes_text}\n\nЗАПРОС: {query}",
-        model=POWER_MODEL,
+        f"ГЛОБАЛЬНАЯ ПАМЯТЬ:\n{memory}\n\nТОП-УЗЛЫ:\n{nodes_text}\n\nЗАПРОС: {query}",
+        POWER_MODEL,
+        llm_json.clean_answer,
     )
-    try:
-        return json.loads(re.sub(r"```json|```", "", raw).strip())
-    except json.JSONDecodeError:
+    if answer is None:
+        # still no JSON: show what the model wrote as plain text rather than nothing
         return {"answer": raw.strip(), "summary": "", "key_points": []}
+    return answer
 
 
 # ─── СЕРИАЛИЗАЦИЯ ГРАФА ДЛЯ ФРОНТА ────────────────────────────────────────────

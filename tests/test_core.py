@@ -136,9 +136,66 @@ def test_answer_language_follows_the_question():
 
 def test_answer_prompts_carry_the_language_note(monkeypatch):
     seen = []
-    monkeypatch.setattr(core, "call_llm", lambda system, user, model=None, **kw: seen.append(system) or "{}")
+    monkeypatch.setattr(core, "call_llm", lambda system, user, model=None, **kw: seen.append(system) or '{"answer": "ok"}')
     node = [{"name": "ion", "type": "term", "description": "d"}]
     core.step6_generate_answer("memory", node, "What is an ion?")
     core.step6_generate_answer("memory", node, "Что такое ион?")
     assert "in English" in seen[0]
     assert "на русском" in seen[1]
+
+
+def _fake_replies(monkeypatch, replies):
+    """call_llm returns the given replies one by one and records every system prompt."""
+    seen = []
+    queue = list(replies)
+    monkeypatch.setattr(core, "call_llm", lambda system, user, model=None, **kw: seen.append(system) or queue.pop(0))
+    return seen
+
+
+def test_chunk_reply_with_text_around_json_is_still_read(monkeypatch):
+    monkeypatch.setattr(core, "CHUNK_DELAY", 0)
+    reply = 'Вот результат:\n```json\n{"entities":[{"id":"a","type":"term","name":"Ion","description":"d"}],"relations":[]}\n```'
+    _fake_replies(monkeypatch, [reply])
+    out = core.step2_extract_entities(["some chunk"])
+    assert out[0]["entities"][0]["id"] == "c0_a"
+
+
+def test_unreadable_chunk_is_retried_once_then_skipped(monkeypatch):
+    monkeypatch.setattr(core, "CHUNK_DELAY", 0)
+    seen = _fake_replies(monkeypatch, ["no json here", "still nothing"])
+    assert core.step2_extract_entities(["some chunk"]) == []
+    assert len(seen) == 2
+    assert "нельзя было разобрать" in seen[1] and "нельзя было разобрать" not in seen[0]
+
+
+def test_second_try_can_rescue_a_chunk(monkeypatch):
+    monkeypatch.setattr(core, "CHUNK_DELAY", 0)
+    good = '{"entities":[{"id":"x","name":"Atom"}],"relations":[]}'
+    _fake_replies(monkeypatch, ["oops", good])
+    out = core.step2_extract_entities(["some chunk"])
+    assert [e["name"] for e in out[0]["entities"]] == ["Atom"]
+
+
+def test_entity_without_id_does_not_crash_the_run(monkeypatch):
+    monkeypatch.setattr(core, "CHUNK_DELAY", 0)
+    reply = '{"entities":[{"name":"No id"},{"id":"ok","name":"Fine"}],"relations":[{"from":"ok"}]}'
+    _fake_replies(monkeypatch, [reply])
+    out = core.step2_extract_entities(["some chunk"])
+    assert [e["name"] for e in out[0]["entities"]] == ["Fine"]
+    assert out[0]["relations"] == []
+
+
+def test_schema_error_marker_does_not_carry_model_text(monkeypatch):
+    _fake_replies(monkeypatch, ["raw model text one", "raw model text two"])
+    graph = {"nodes": {}, "edges": []}
+    node = [{"id": "n", "name": "ion", "type": "term", "description": "d", "similarity": 0.5}]
+    out = core.step6_reason_and_generate("memory", node, graph, "What is an ion?")
+    assert len(out) == 1 and out[0]["type"] == "error"
+    assert "raw model text" not in str(out)
+
+
+def test_answer_falls_back_to_plain_text(monkeypatch):
+    _fake_replies(monkeypatch, ["Just a sentence.", "Just a sentence again."])
+    node = [{"name": "ion", "type": "term", "description": "d"}]
+    out = core.step6_generate_answer("memory", node, "What is an ion?")
+    assert out == {"answer": "Just a sentence again.", "summary": "", "key_points": []}

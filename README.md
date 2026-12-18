@@ -43,9 +43,20 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `guards.py` | Input limits, PDF check and the rate limiter, no framework imports |
 | `observability.py` | Request ids, access log line and default security headers, no framework imports |
 | `streaming.py` | Runs the pipeline in a worker thread and turns its stages into stream lines |
+| `llm_json.py` | Reads and checks the JSON a language model returns, no framework imports |
 | `cache.py` | In-memory LRU cache with a time limit for graphs and answers |
 | `render.yaml` | Deploy config for Render |
 | `.env.example` | All environment variables with defaults |
+
+## Reading model replies
+
+A language model does not always answer with clean JSON: it adds a sentence around it, wraps it in a code fence or
+leaves a field out. `llm_json.py` finds the first complete JSON object or array in the reply (brackets inside strings
+are respected) and then checks the shape: entities without an id or a name are dropped, relations that point to
+nothing are dropped, unknown types become `concept`, lists are cut to their limits. If a reply cannot be used, the
+pipeline asks the model once more with a short reminder. A chunk that stays unreadable is skipped, a broken schema is
+reported as a short note instead of raw model text, and an answer that never became JSON is shown as plain text.
+`tests/test_llm_json.py` and `tests/test_core.py` cover these cases.
 
 ## Logging and headers
 
