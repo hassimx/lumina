@@ -46,6 +46,17 @@
   }
 
   html { scroll-behavior: smooth; }
+  :focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+  .skip-link {
+    position: fixed; left: 12px; top: -60px; z-index: 300; background: var(--card); color: var(--text);
+    border: 1px solid var(--border-lit); border-radius: 10px; padding: 9px 14px; font-size: 13px;
+    font-weight: 600; text-decoration: none; transition: top .15s;
+  }
+  .skip-link:focus { top: 12px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
   body {
     font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums;
     background: var(--bg);
@@ -91,6 +102,7 @@
 
   /* ── STAGE (graph) ── */
   .stage { grid-area: stage; position: relative; overflow: hidden; }
+  .stage:focus { outline: none; }
   #graph { position: absolute; inset: 0; }
   /* shown instead of the picture when the graph library does not load; clear of the toolbar and legend */
   .vis-fallback { position: absolute; inset: 0; overflow: auto; padding: 76px 20px 110px; color: #94A3B8; font-size: 14px; line-height: 1.5; }
@@ -461,6 +473,8 @@
 
   <div class="print-sheet" id="printSheet" aria-hidden="true"></div>
 
+  <a class="skip-link" href="#stage" data-i18n="skip">К графу</a>
+
   <div class="app">
     <!-- TOPBAR -->
     <header class="topbar">
@@ -476,7 +490,7 @@
     </header>
 
     <!-- STAGE -->
-    <main class="stage">
+    <main class="stage" id="stage" tabindex="-1">
       <div id="graph"></div>
       <div class="stage-tools hidden" id="stageTools">
         <button class="btn ghost" id="fitBtn" title="Показать весь граф" data-i18n="fit" data-i18n-attr="title:fitTitle">Весь граф</button>
@@ -563,13 +577,13 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <!-- ── язык интерфейса: русский по умолчанию, английский по кнопке ──────── -->
 <script>
 const LUM_I18N=(function(){
   const RU={
-    fileHint:'поддерживается .txt, .md, .pdf', unsupported:'Поддерживаются .txt, .md и .pdf.',
+    skip:'К графу', fileHint:'поддерживается .txt, .md, .pdf', unsupported:'Поддерживаются .txt, .md и .pdf.',
     loaded:' · загружен', parsing:' · разбираю на бэкенде…',
     tooMany:'Слишком много запросов, подождите немного.', pdfFail:'Не удалось разобрать PDF.',
     pdfInfo:'{f} · {p} стр., {c} символов', pdfNet:'Нет связи с сервером для разбора PDF: {u}',
@@ -619,7 +633,7 @@ const LUM_I18N=(function(){
     emptyH:'The knowledge graph will appear here',
     emptyP:'Upload a text or a file. Lumina will split it into concepts and links, then answer your questions and show which nodes of the graph the answer came through.',
     emptyCTA:'Upload a source', emptySample:'or see the ready-made example',
-    npAria:'Node details', closeAria:'Close', lgPath:'path to the answer',
+    skip:'Skip to the graph', npAria:'Node details', closeAria:'Close', lgPath:'path to the answer',
     chatH:'Conversation with the source', readyH:'Ready to work',
     readyP:'Upload a source to begin. Then ask questions: I will answer from the knowledge graph that was built.',
     qPh:'Ask something about the uploaded text…', qAria:'Question about the uploaded text', ask:'Ask',

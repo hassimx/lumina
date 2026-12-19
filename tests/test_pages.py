@@ -135,3 +135,22 @@ def test_workspace_text_fields_have_a_name_in_both_languages():
 def test_decorative_google_icon_is_hidden_from_screen_readers():
     html = _read("app.html")
     assert re.search(r'<svg class="google-icon"[^>]*aria-hidden="true"', html)
+
+
+def test_workspace_keyboard_and_motion_basics():
+    html = _read("app.html")
+    # one visible focus ring for everything that has no ring of its own
+    assert re.search(r":focus-visible\s*\{\s*outline:\s*2px solid", html)
+    # people who ask for less motion get none
+    assert re.search(r"@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*animation-duration", html)
+    # skip link points at a focusable landmark that exists
+    assert 'class="skip-link" href="#stage"' in html
+    assert re.search(r'<main class="stage" id="stage" tabindex="-1">', html)
+
+
+def test_workspace_skip_link_and_toast_are_announced_in_both_languages():
+    html = _read("app.html")
+    assert re.search(r'id="toast" role="status" aria-live="polite"', html)
+    ru = re.search(r"const RU=\{.*?\n  \};", html, re.S).group(0)
+    en = re.search(r"const EN=\{.*?\n  \};", html, re.S).group(0)
+    assert "skip:'" in ru and "skip:'" in en
