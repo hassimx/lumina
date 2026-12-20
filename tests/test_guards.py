@@ -118,3 +118,25 @@ def test_rate_limiter_sweeps_old_keys():
     clock.now += 20
     rl.check("fresh")
     assert len(rl._hits) < 100
+
+
+def test_client_key_uses_trusted_hop_from_the_right():
+    # the client sent "1.2.3.4" itself, our proxy appended the real address
+    header = "1.2.3.4, 203.0.113.5"
+    assert guards.client_key(header, "10.0.0.1", hops=1) == "203.0.113.5"
+    assert guards.client_key(header, "10.0.0.1", hops=2) == "1.2.3.4"
+    # default keeps the old behaviour
+    assert guards.client_key(header, "10.0.0.1", hops=0) == "1.2.3.4"
+
+
+def test_client_key_falls_back_to_peer_when_header_is_unusable():
+    # fewer entries than trusted hops: the header was not set by our proxies
+    assert guards.client_key("203.0.113.5", "10.0.0.1", hops=2) == "10.0.0.1"
+    # not an IP address: do not let it become a rate limit key
+    assert guards.client_key("random-text-123", "10.0.0.1", hops=0) == "10.0.0.1"
+    assert guards.client_key("a" * 500, "10.0.0.1", hops=1) == "10.0.0.1"
+
+
+def test_client_key_normalises_ipv6():
+    assert guards.client_key("2001:DB8:0:0:0:0:0:1", None, hops=0) == "2001:db8::1"
+    assert guards.client_key("[2001:db8::1]", None, hops=0) == "2001:db8::1"

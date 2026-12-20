@@ -213,6 +213,7 @@ in `GEMINI_API_KEY` and is never committed.
 | `MAX_QUERY_CHARS` | 500 | Longest question |
 | `ANALYZE_LIMIT` / `EXTRACT_LIMIT` | 6 / 12 | Requests per client per window |
 | `RATE_WINDOW_SEC` | 600 | Length of the rate limit window |
+| `TRUSTED_PROXY_HOPS` | 0 | Proxies in front of the service that add to `X-Forwarded-For`. 0 uses the first entry (which a client can fake), N uses the entry N places from the right |
 | `CACHE_TTL_SEC` | 3600 | How long a cached graph or answer is kept |
 | `KNOWLEDGE_CACHE_SIZE` / `ANSWER_CACHE_SIZE` | 8 / 64 | Number of graphs / answers kept in memory |
 
@@ -233,6 +234,8 @@ or `null`. Entries expire after `CACHE_TTL_SEC`, and `/api/health` shows hits an
 
 ## Limitations
 
+- Behind a proxy the limiter trusts the first `X-Forwarded-For` entry unless `TRUSTED_PROXY_HOPS`
+  is set, so set it once you know how many proxies sit in front of the service.
 - The rate limiter and the cache live in memory, so they reset on restart and each instance
   counts separately. Fine for one small service, not for a cluster.
 - A document goes through several sequential model calls, so an answer takes roughly

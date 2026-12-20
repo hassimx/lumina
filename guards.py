@@ -4,6 +4,7 @@ in-memory rate limiter. Pure Python, no web framework imports, so it is easy to
 test without starting the server.
 """
 
+import ipaddress
 import os
 import re
 import threading
@@ -20,6 +21,12 @@ MAX_PDF_PAGES = int(os.environ.get("MAX_PDF_PAGES", "400"))
 ANALYZE_LIMIT = int(os.environ.get("ANALYZE_LIMIT", "6"))
 EXTRACT_LIMIT = int(os.environ.get("EXTRACT_LIMIT", "12"))
 RATE_WINDOW_SEC = int(os.environ.get("RATE_WINDOW_SEC", "600"))
+
+# How many proxies in front of the service append to X-Forwarded-For and are trusted.
+# 0 keeps the old behaviour (first entry). With N > 0 the client is the entry N places
+# from the right, because only the entries our own proxies added can be believed:
+# the left part of the header is whatever the client chose to send.
+TRUSTED_PROXY_HOPS = max(0, int(os.environ.get("TRUSTED_PROXY_HOPS", "0")))
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _BLANK_RUNS = re.compile(r"\n{3,}")
@@ -89,13 +96,29 @@ def check_extracted_size(total_chars: int) -> None:
 
 # ─── CLIENT IDENTITY ──────────────────────────────────────────────────────────
 
-def client_key(forwarded_for: str | None, peer: str | None) -> str:
-    """Pick the address to rate limit by. Behind a proxy (Render) the first
-    X-Forwarded-For entry is the real client; otherwise use the socket peer."""
+def _valid_ip(value: str) -> str | None:
+    """Return the normalised address, or None when the text is not an IP at all."""
+    try:
+        return str(ipaddress.ip_address(value.strip().strip("[]")))
+    except ValueError:
+        return None
+
+
+def client_key(forwarded_for: str | None, peer: str | None, hops: int | None = None) -> str:
+    """Pick the address to rate limit by.
+
+    Behind a proxy (Render) the client address comes from X-Forwarded-For, see
+    TRUSTED_PROXY_HOPS for which entry is believed. Entries that are not IP addresses
+    are ignored, so a client cannot invent endless keys. Without a usable header the
+    socket peer is used."""
+    hops = TRUSTED_PROXY_HOPS if hops is None else max(0, hops)
     if forwarded_for:
-        first = forwarded_for.split(",")[0].strip()
-        if first:
-            return first[:64]
+        parts = [p.strip() for p in forwarded_for.split(",") if p.strip()]
+        if parts and hops <= len(parts):
+            candidate = parts[0] if hops == 0 else parts[-hops]
+            ip = _valid_ip(candidate)
+            if ip:
+                return ip
     return (peer or "unknown")[:64]
 
 
