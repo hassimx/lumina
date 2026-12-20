@@ -12,19 +12,20 @@ Lum / Lumina — FastAPI-обёртка над GraphRAG пайплайном.
     POST /api/extract     — извлечь текст из загруженного PDF (парсинг на бэке)
 """
 
-import io
 import logging
 import os
 import time
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 import cache
 import core
 import guards
 import observability
+import pdf_text
 import streaming
 
 app = FastAPI(
@@ -186,7 +187,7 @@ def analyze_stream(req: AnalyzeRequest, request: Request):
 @app.post("/api/extract")
 async def extract_pdf(request: Request, file: UploadFile = File(...)):
     """
-    Принимает PDF, возвращает извлечённый текст: {text, chars, pages}.
+    Принимает PDF, возвращает извлечённый текст: {text, chars, pages, skipped_pages}.
     Парсинг на бэке надёжнее браузерного; фронт затем шлёт text в /api/analyze.
     """
     filename = (file.filename or "").lower()
@@ -209,36 +210,14 @@ async def extract_pdf(request: Request, file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="Файл не похож на PDF (повреждён или переименован).")
 
     try:
-        from pypdf import PdfReader
-        reader = PdfReader(io.BytesIO(raw))
-        # PDF с пустым паролем — пробуем открыть; иначе честно сообщаем.
-        if reader.is_encrypted:
-            try:
-                reader.decrypt("")
-            except Exception:
-                raise HTTPException(status_code=400, detail="PDF защищён паролем — снимите защиту.")
-        pages = len(reader.pages)
-        guards.check_pdf_pages(pages)
-        parts = []
-        total = 0
-        for page in reader.pages:
-            chunk = page.extract_text() or ""
-            if chunk.strip():
-                parts.append(chunk)
-                total += len(chunk)
-                guards.check_extracted_size(total)
-        text = guards.clean_text("\n\n".join(parts))
-    except HTTPException:
-        raise
+        # parsing is CPU work: do it in a worker thread so other requests keep being served
+        result = await run_in_threadpool(pdf_text.read_pdf, raw)
     except guards.InputError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Не удалось разобрать PDF: {type(e).__name__}")
 
-    if not text:
-        raise HTTPException(
-            status_code=400,
-            detail="Из PDF не удалось извлечь текст — вероятно, это скан без текстового слоя (нужен OCR).",
-        )
-
-    return {"text": text, "chars": len(text), "pages": pages}
+    return {
+        "text": result.text,
+        "chars": len(result.text),
+        "pages": result.pages,
+        "skipped_pages": result.skipped_pages,
+    }

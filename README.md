@@ -34,7 +34,7 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 
 | File | What it is |
 | --- | --- |
-| `main.py` | FastAPI app: routes, CORS, PDF text extraction |
+| `main.py` | FastAPI app: routes, CORS, request context |
 | `core.py` | The pipeline described above |
 | `index.html` | Landing page: intro screen with an animated scheme, then the form and the live graph |
 | `app.html` | Workspace: upload a book, ask a question, explore the graph |
@@ -42,6 +42,7 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `tests/` | Unit tests for the pipeline logic and page checks (meta tags, fonts), no network needed |
 | `guards.py` | Input limits, PDF check and the rate limiter, no framework imports |
 | `observability.py` | Request ids, access log line and default security headers, no framework imports |
+| `pdf_text.py` | Reads the text out of a PDF (password check, page and size limits, skips unreadable pages), no framework imports |
 | `streaming.py` | Runs the pipeline in a worker thread and turns its stages into stream lines |
 | `llm_json.py` | Reads and checks the JSON a language model returns, no framework imports |
 | `cache.py` | In-memory LRU cache with a time limit for graphs and answers |
@@ -151,7 +152,7 @@ python -m pytest
 | GET | `/api/health` | Is the key set, which models and settings are used |
 | POST | `/api/analyze` | `{ "text": "...", "query": "..." }` → answer, schema, graph, explanation, stats |
 | POST | `/api/analyze/stream` | Same input and result, but the reply is a stream of lines with the current stage |
-| POST | `/api/extract` | Multipart PDF upload → `{ "text", "chars", "pages" }` |
+| POST | `/api/extract` | Multipart PDF upload → `{ "text", "chars", "pages", "skipped_pages" }` |
 
 Response of `/api/analyze`:
 
@@ -173,6 +174,14 @@ Errors come back as `{ "detail": "..." }` with a readable message: `400` for bad
 client sends too many requests, `500` for anything unexpected.
 
 Vectors are never sent to the browser, they are heavy and the frontend does not need them.
+
+### PDF upload
+
+`/api/extract` checks the file name, the `%PDF-` marker and the size, then hands the bytes to `pdf_text.read_pdf` in a
+worker thread, so reading a long book does not block other requests. A PDF locked with an empty password is opened, one
+that needs a real password is refused with a clear message. A page that cannot be read is skipped and counted in
+`skipped_pages` instead of failing the whole file; if no page gives any text the answer explains that the file is
+probably a scan and needs OCR. `tests/test_pdf_text.py` covers these cases with a fake reader.
 
 ### Progress stream
 
