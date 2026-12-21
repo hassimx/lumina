@@ -9,17 +9,18 @@ tested without a server or an API key.
 """
 
 import hashlib
-import os
 import re
 import threading
 import time
 from collections import OrderedDict
 
+import settings
+
 # ─── SETTINGS (all overridable through environment variables) ─────────────────
 
-CACHE_TTL_SEC = int(os.environ.get("CACHE_TTL_SEC", "3600"))
-KNOWLEDGE_CACHE_SIZE = int(os.environ.get("KNOWLEDGE_CACHE_SIZE", "8"))
-ANSWER_CACHE_SIZE = int(os.environ.get("ANSWER_CACHE_SIZE", "64"))
+CACHE_TTL_SEC = settings.env_int("CACHE_TTL_SEC", 3600, minimum=1)
+KNOWLEDGE_CACHE_SIZE = settings.env_int("KNOWLEDGE_CACHE_SIZE", 8, minimum=1)
+ANSWER_CACHE_SIZE = settings.env_int("ANSWER_CACHE_SIZE", 64, minimum=1)
 
 _SPACES = re.compile(r"\s+")
 

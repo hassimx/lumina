@@ -55,6 +55,7 @@ question ─▶ vector search (top-K, type-aware) ◀─────────
 | `pdf_text.py` | Reads the text out of a PDF (password check, page and size limits, skips unreadable pages), no framework imports |
 | `streaming.py` | Runs the pipeline in a worker thread and turns its stages into stream lines |
 | `llm_json.py` | Reads and checks the JSON a language model returns, no framework imports |
+| `settings.py` | Reads numbers from environment variables; a malformed or out-of-range value falls back to the default with a warning instead of stopping the service |
 | `cache.py` | In-memory LRU cache with a time limit for graphs and answers |
 | `render.yaml` | Deploy config for Render |
 | `.env.example` | All environment variables with defaults |

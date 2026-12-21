@@ -26,6 +26,7 @@ import core
 import guards
 import observability
 import pdf_text
+import settings
 import streaming
 
 app = FastAPI(
@@ -89,7 +90,7 @@ class AnalyzeRequest(BaseModel):
 # ─── PDF ──────────────────────────────────────────────────────────────────────
 # Лимит на размер загружаемого PDF (в байтах). Парсим PDF на бэке (надёжнее, чем
 # в браузере) и отдаём фронту чистый текст, который дальше идёт в /api/analyze.
-MAX_PDF_BYTES = int(os.environ.get("MAX_PDF_BYTES", str(15 * 1024 * 1024)))  # 15 МБ
+MAX_PDF_BYTES = settings.env_int("MAX_PDF_BYTES", 15 * 1024 * 1024, minimum=1024)  # 15 МБ
 
 
 def _rate_limit(limiter: guards.RateLimiter, request: Request) -> None:

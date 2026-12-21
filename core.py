@@ -24,6 +24,7 @@ from collections import defaultdict
 
 import cache
 import llm_json
+import settings
 
 # ─── КОНФИГ ───────────────────────────────────────────────────────────────────
 
@@ -41,12 +42,12 @@ LIGHT_FALLBACKS = [m.strip() for m in os.environ.get(
 POWER_FALLBACKS = [m.strip() for m in os.environ.get(
     "POWER_FALLBACKS", "gemini-2.5-pro").split(",") if m.strip()]
 
-CHUNK_SIZE   = int(os.environ.get("CHUNK_SIZE", "300"))
-TOP_K        = int(os.environ.get("TOP_K", "3"))
+CHUNK_SIZE   = settings.env_int("CHUNK_SIZE", 300, minimum=20)
+TOP_K        = settings.env_int("TOP_K", 3, minimum=1, maximum=50)
 
 # Пауза между вызовами модели при извлечении. На платном тарифе лимиты выше,
 # поэтому по умолчанию небольшая (быстрее демо). На free-tier подними до 2.
-CHUNK_DELAY  = float(os.environ.get("CHUNK_DELAY", "0.5"))
+CHUNK_DELAY  = settings.env_float("CHUNK_DELAY", 0.5, minimum=0.0, maximum=60.0)
 
 
 class PipelineError(Exception):
@@ -301,7 +302,7 @@ def step4_memory(graph: dict) -> str:
 # узлов подходящего типа. Это не заменяет векторный поиск, а корректирует его.
 
 # Насколько бустить узел правильного типа (0.25 = +25% к скору). В env: TYPE_BOOST.
-TYPE_BOOST = float(os.environ.get("TYPE_BOOST", "0.25"))
+TYPE_BOOST = settings.env_float("TYPE_BOOST", 0.25, minimum=0.0, maximum=5.0)
 
 # Маркеры намерения вопроса → какой тип узла релевантен.
 # Порядок важен: первый сработавший маркер выигрывает.

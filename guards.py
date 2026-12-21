@@ -5,28 +5,29 @@ test without starting the server.
 """
 
 import ipaddress
-import os
 import re
 import threading
 import time
 from collections import defaultdict, deque
 
+import settings
+
 # ─── LIMITS (all overridable through environment variables) ───────────────────
 
-MAX_TEXT_CHARS = int(os.environ.get("MAX_TEXT_CHARS", str(600_000)))
-MAX_QUERY_CHARS = int(os.environ.get("MAX_QUERY_CHARS", "500"))
-MAX_PDF_PAGES = int(os.environ.get("MAX_PDF_PAGES", "400"))
+MAX_TEXT_CHARS = settings.env_int("MAX_TEXT_CHARS", 600_000, minimum=1)
+MAX_QUERY_CHARS = settings.env_int("MAX_QUERY_CHARS", 500, minimum=1)
+MAX_PDF_PAGES = settings.env_int("MAX_PDF_PAGES", 400, minimum=1)
 
 # requests per window, per client IP
-ANALYZE_LIMIT = int(os.environ.get("ANALYZE_LIMIT", "6"))
-EXTRACT_LIMIT = int(os.environ.get("EXTRACT_LIMIT", "12"))
-RATE_WINDOW_SEC = int(os.environ.get("RATE_WINDOW_SEC", "600"))
+ANALYZE_LIMIT = settings.env_int("ANALYZE_LIMIT", 6, minimum=1)
+EXTRACT_LIMIT = settings.env_int("EXTRACT_LIMIT", 12, minimum=1)
+RATE_WINDOW_SEC = settings.env_int("RATE_WINDOW_SEC", 600, minimum=1)
 
 # How many proxies in front of the service append to X-Forwarded-For and are trusted.
 # 0 keeps the old behaviour (first entry). With N > 0 the client is the entry N places
 # from the right, because only the entries our own proxies added can be believed:
 # the left part of the header is whatever the client chose to send.
-TRUSTED_PROXY_HOPS = max(0, int(os.environ.get("TRUSTED_PROXY_HOPS", "0")))
+TRUSTED_PROXY_HOPS = settings.env_int("TRUSTED_PROXY_HOPS", 0, minimum=0)
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _BLANK_RUNS = re.compile(r"\n{3,}")

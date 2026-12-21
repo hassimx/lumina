@@ -76,8 +76,8 @@ def test_intro_screen_is_wired():
 def test_intro_limits_match_backend_defaults():
     guards = (ROOT / "guards.py").read_text(encoding="utf-8")
     main = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert 'str(600_000)' in guards
-    assert '"6"' in guards and '"600"' in guards
+    assert '"MAX_TEXT_CHARS", 600_000' in guards
+    assert '"ANALYZE_LIMIT", 6' in guards and '"RATE_WINDOW_SEC", 600' in guards
     assert "15 * 1024 * 1024" in main
 
 
