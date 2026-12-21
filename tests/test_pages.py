@@ -154,3 +154,11 @@ def test_workspace_skip_link_and_toast_are_announced_in_both_languages():
     ru = re.search(r"const RU=\{.*?\n  \};", html, re.S).group(0)
     en = re.search(r"const EN=\{.*?\n  \};", html, re.S).group(0)
     assert "skip:'" in ru and "skip:'" in en
+
+
+def test_readme_screenshots_exist():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    paths = re.findall(r"\]\((docs/[^)]+\.png)\)", readme)
+    assert paths, "README should show screenshots"
+    for rel in paths:
+        assert (ROOT / rel).is_file(), rel

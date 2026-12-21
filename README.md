@@ -10,6 +10,16 @@ of a chapter connect instead of rereading it.
 Group project, built for the IMPACT Pitch Day. The backend and the landing page are by
 [@hassimx](https://github.com/hassimx).
 
+## Screenshots
+
+Taken from the pages in this repository at 1440 px and 390 px wide. The workspace shows the
+ready-made example that ships with the page, not a live run, so no server is needed to see it.
+
+| Landing | Workspace with the example |
+| --- | --- |
+| ![Landing page on desktop](docs/landing-desktop.png) | ![Workspace on desktop with the example graph](docs/workspace-desktop.png) |
+| ![Landing page on a phone](docs/landing-mobile.png) | ![Workspace on a phone](docs/workspace-mobile.png) |
+
 ## How it works
 
 ```
